@@ -1,10 +1,7 @@
-\# TenderFit - AI Tender Eligibility Analyzer
+# TenderFit - AI Tender Eligibility Analyzer
 
+TenderFit helps businesses check if they are eligible for a government tender.
+It will read a tender PDF and compare its requirements with the business profile.
+AI only extracts the requirements. Python rules decide the result: ELIGIBLE, NOT ELIGIBLE or UNCLEAR.
 
-
-TenderFit helps \_\_\_\_\_\_ check whether \_\_\_\_\_\_.
-
-It reads \_\_\_\_\_\_ and compares the requirements with \_\_\_\_\_\_.
-
-AI only \_\_\_\_\_\_, and Python rules decide \_\_\_\_\_\_.
-
+Status: in development.
