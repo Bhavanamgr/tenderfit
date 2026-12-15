@@ -1,12 +1,16 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
 
+from app.core.security import create_access_token
 from app.database.session import get_db
+from app.dependencies import CurrentUser
 from app.models import User
+from app.schemas.token import Token
 from app.schemas.user import UserCreate, UserRead
-from app.services.auth import EmailAlreadyRegisteredError, register_user
+from app.services.auth import EmailAlreadyRegisteredError, authenticate_user, register_user
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -17,3 +21,23 @@ def register(data: UserCreate, db: Annotated[Session, Depends(get_db)]) -> User:
         return register_user(db, data)
     except EmailAlreadyRegisteredError as error:
         raise HTTPException(status_code=409, detail="Email is already registered") from error
+
+
+@router.post("/login")
+def login(
+    form: Annotated[OAuth2PasswordRequestForm, Depends()],
+    db: Annotated[Session, Depends(get_db)],
+) -> Token:
+    user = authenticate_user(db, form.username, form.password)
+    if user is None:
+        raise HTTPException(
+            status_code=401,
+            detail="Incorrect email or password",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    return Token(access_token=create_access_token(user.id))
+
+
+@router.get("/me", response_model=UserRead)
+def read_me(current_user: CurrentUser) -> User:
+    return current_user
