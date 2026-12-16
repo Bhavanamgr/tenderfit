@@ -1,27 +1,24 @@
-import axios from "axios";
-import { useEffect, useState } from "react";
+import { BrowserRouter, Link, Route, Routes } from "react-router";
+
+import HomePage from "./pages/HomePage.jsx";
+import RegisterPage from "./pages/RegisterPage.jsx";
 
 export default function App() {
-  const [project, setProject] = useState(null);
-  const [error, setError] = useState("");
-
-  useEffect(() => {
-    axios
-      .get("/api/about")
-      .then((response) => setProject(response.data))
-      .catch(() => setError("Could not reach the server."));
-  }, []);
-
   return (
-    <main className="mx-auto max-w-xl p-8">
-      {error && <p className="text-red-700">{error}</p>}
-      {!error && !project && <p>Loading...</p>}
-      {project && (
-        <>
-          <h1 className="text-3xl font-bold">{project.name}</h1>
-          <p className="mt-2 text-gray-700">{project.description}</p>
-        </>
-      )}
-    </main>
+    <BrowserRouter>
+      <header className="border-b border-gray-300">
+        <nav className="mx-auto flex max-w-4xl items-center justify-between p-4">
+          <Link to="/" className="text-xl font-bold">TenderFit</Link>
+          <Link to="/register" className="text-blue-700 hover:underline">Register</Link>
+        </nav>
+      </header>
+      <main className="mx-auto max-w-4xl p-4 pt-8">
+        <Routes>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/register" element={<RegisterPage />} />
+          <Route path="*" element={<p>Page not found.</p>} />
+        </Routes>
+      </main>
+    </BrowserRouter>
   );
 }
