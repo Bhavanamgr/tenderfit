@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 
 import Field from "../components/Field.jsx";
+import { CertificationRows, ProjectRows } from "../components/ProfileLists.jsx";
 import TurnoverRows from "../components/TurnoverRows.jsx";
 import { api, getErrorMessage } from "../services/api.js";
 
@@ -124,6 +125,8 @@ export default function ProfilePage() {
       />
 
       <TurnoverRows rows={form.turnovers} onChange={(rows) => update("turnovers", rows)} />
+      <CertificationRows rows={form.certifications} onChange={(rows) => update("certifications", rows)} />
+      <ProjectRows rows={form.projects} onChange={(rows) => update("projects", rows)} />
 
       {error && <p role="alert" className="text-red-700">{error}</p>}
       {saved && <p role="status" className="text-green-800">Profile saved.</p>}
