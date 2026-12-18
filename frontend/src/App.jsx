@@ -6,6 +6,8 @@ import HomePage from "./pages/HomePage.jsx";
 import LoginPage from "./pages/LoginPage.jsx";
 import ProfilePage from "./pages/ProfilePage.jsx";
 import RegisterPage from "./pages/RegisterPage.jsx";
+import TenderDetailPage from "./pages/TenderDetailPage.jsx";
+import TendersPage from "./pages/TendersPage.jsx";
 
 function Header() {
   const { user, logout } = useAuth();
@@ -16,6 +18,7 @@ function Header() {
         <Link to="/" className="mr-auto text-xl font-bold">TenderFit</Link>
         {user ? (
           <>
+            <Link to="/tenders" className={linkStyle}>Tenders</Link>
             <Link to="/profile" className={linkStyle}>Profile</Link>
             <button onClick={logout} className={linkStyle}>Log out</button>
           </>
@@ -42,6 +45,8 @@ export default function App() {
             <Route path="/login" element={<LoginPage />} />
             <Route element={<ProtectedRoute />}>
               <Route path="/profile" element={<ProfilePage />} />
+              <Route path="/tenders" element={<TendersPage />} />
+              <Route path="/tenders/:tenderId" element={<TenderDetailPage />} />
             </Route>
             <Route path="*" element={<p>Page not found.</p>} />
           </Routes>
