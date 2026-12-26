@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 
+import EligibilityPanel from "../components/EligibilityPanel.jsx";
 import { api, getErrorMessage } from "../services/api.js";
 
 const CATEGORY_LABELS = {
@@ -130,6 +131,8 @@ export default function TenderDetailPage() {
           )}
         </section>
       )}
+
+      <EligibilityPanel tenderId={tenderId} hasRequirements={requirements.length > 0} />
 
       <details className="rounded border border-gray-300 p-4">
         <summary className="cursor-pointer font-medium">Show page text</summary>
