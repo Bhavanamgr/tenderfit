@@ -4,7 +4,7 @@ from app.models.business import (
     BusinessProject,
     BusinessTurnover,
 )
-from app.models.tender import DocumentPage, TenderDocument
+from app.models.tender import DocumentPage, ExtractedRequirement, TenderDocument
 from app.models.user import User
 
 __all__ = [
@@ -13,6 +13,7 @@ __all__ = [
     "BusinessProject",
     "BusinessTurnover",
     "DocumentPage",
+    "ExtractedRequirement",
     "TenderDocument",
     "User",
 ]

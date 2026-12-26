@@ -1,4 +1,5 @@
 from datetime import datetime
+from decimal import Decimal
 
 from pydantic import BaseModel, ConfigDict
 
@@ -22,3 +23,19 @@ class PageRead(BaseModel):
 
 class TenderDetail(TenderRead):
     pages: list[PageRead]
+
+
+class RequirementRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    category: str
+    description: str
+    is_mandatory: bool
+    page_number: int
+    source_quote: str
+    amount_rupees: Decimal | None
+    years: int | None
+    certificate_name: str | None
+    quote_verified: bool
+    review_status: str

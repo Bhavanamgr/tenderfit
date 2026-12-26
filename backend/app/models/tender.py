@@ -1,6 +1,7 @@
 from datetime import datetime
+from decimal import Decimal
 
-from sqlalchemy import DateTime, ForeignKey, String, Text, UniqueConstraint, func
+from sqlalchemy import Boolean, DateTime, ForeignKey, Numeric, String, Text, UniqueConstraint, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database.base import Base
@@ -24,6 +25,10 @@ class TenderDocument(Base):
     pages: Mapped[list["DocumentPage"]] = relationship(
         cascade="all, delete-orphan", order_by="DocumentPage.page_number"
     )
+    requirements: Mapped[list["ExtractedRequirement"]] = relationship(
+        cascade="all, delete-orphan",
+        order_by="(ExtractedRequirement.page_number, ExtractedRequirement.id)",
+    )
 
 
 class DocumentPage(Base):
@@ -36,3 +41,22 @@ class DocumentPage(Base):
     )
     page_number: Mapped[int]
     text: Mapped[str] = mapped_column(Text)
+
+
+class ExtractedRequirement(Base):
+    __tablename__ = "extracted_requirements"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    document_id: Mapped[int] = mapped_column(
+        ForeignKey("tender_documents.id", ondelete="CASCADE"), index=True
+    )
+    category: Mapped[str] = mapped_column(String(30))
+    description: Mapped[str] = mapped_column(Text)
+    is_mandatory: Mapped[bool] = mapped_column(Boolean)
+    page_number: Mapped[int]
+    source_quote: Mapped[str] = mapped_column(Text)
+    amount_rupees: Mapped[Decimal | None] = mapped_column(Numeric(15, 2))
+    years: Mapped[int | None]
+    certificate_name: Mapped[str | None] = mapped_column(String(200))
+    quote_verified: Mapped[bool] = mapped_column(Boolean)
+    review_status: Mapped[str] = mapped_column(String(20))
