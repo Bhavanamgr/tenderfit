@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, String, Text, func
+from sqlalchemy import Boolean, DateTime, ForeignKey, String, Text, false, func
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -39,3 +39,4 @@ class EligibilityResult(Base):
     is_mandatory: Mapped[bool] = mapped_column(Boolean)
     result: Mapped[str] = mapped_column(String(20))
     explanation: Mapped[str] = mapped_column(Text)
+    user_confirmed: Mapped[bool] = mapped_column(Boolean, server_default=false())

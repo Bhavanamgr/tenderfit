@@ -3,13 +3,23 @@ from datetime import date
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.eligibility_engine.rules import check_requirement, overall_result
+from app.eligibility_engine.rules import (
+    ELIGIBLE,
+    UNCLEAR,
+    RuleResult,
+    check_requirement,
+    overall_result,
+)
 from app.models import EligibilityResult, TenderAnalysis, TenderDocument
 from app.schemas.profile import ProfileData
 from app.services.profile import get_profile
 
 
 class AnalysisError(Exception):
+    pass
+
+
+class ResultNotFoundError(Exception):
     pass
 
 
@@ -60,3 +70,36 @@ def list_analyses(db: Session, tender_id: int) -> list[TenderAnalysis]:
         .order_by(TenderAnalysis.id.desc())
     )
     return list(db.scalars(query))
+
+
+def effective_result(row: EligibilityResult) -> str:
+    # An unclear result that the user confirmed counts as a pass.
+    return ELIGIBLE if row.user_confirmed else row.result
+
+
+def recalculate_overall(analysis: TenderAnalysis) -> None:
+    checked = [(row, RuleResult(effective_result(row), "")) for row in analysis.results]
+    analysis.overall_result = overall_result(checked)
+
+
+def set_confirmation(
+    db: Session, tender: TenderDocument, analysis_id: int, result_id: int, confirmed: bool
+) -> TenderAnalysis:
+    analysis = db.scalar(
+        select(TenderAnalysis).where(
+            TenderAnalysis.id == analysis_id, TenderAnalysis.document_id == tender.id
+        )
+    )
+    if analysis is None:
+        raise ResultNotFoundError
+    row = next((item for item in analysis.results if item.id == result_id), None)
+    if row is None:
+        raise ResultNotFoundError
+    if row.result != UNCLEAR:
+        raise AnalysisError("Only unclear results can be confirmed by you.")
+
+    row.user_confirmed = confirmed
+    recalculate_overall(analysis)
+    db.commit()
+    db.refresh(analysis)
+    return analysis

@@ -14,6 +14,7 @@ class EligibilityResultRead(BaseModel):
     is_mandatory: bool
     result: str
     explanation: str
+    user_confirmed: bool
 
 
 class AnalysisRead(BaseModel):
@@ -23,3 +24,7 @@ class AnalysisRead(BaseModel):
     overall_result: str
     created_at: datetime
     results: list[EligibilityResultRead]
+
+
+class ConfirmationUpdate(BaseModel):
+    confirmed: bool
