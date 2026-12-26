@@ -6,12 +6,13 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.database.session import get_db
-from app.routers import auth, profile, tender
+from app.routers import analysis, auth, profile, tender
 
 app = FastAPI(title="TenderFit API")
 app.include_router(auth.router)
 app.include_router(profile.router)
 app.include_router(tender.router)
+app.include_router(analysis.router)
 
 
 @app.get("/health")

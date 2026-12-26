@@ -1,3 +1,4 @@
+from app.models.analysis import EligibilityResult, TenderAnalysis
 from app.models.business import (
     BusinessCertification,
     BusinessProfile,
@@ -13,7 +14,9 @@ __all__ = [
     "BusinessProject",
     "BusinessTurnover",
     "DocumentPage",
+    "EligibilityResult",
     "ExtractedRequirement",
+    "TenderAnalysis",
     "TenderDocument",
     "User",
 ]
