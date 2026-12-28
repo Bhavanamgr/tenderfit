@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 
 import EligibilityPanel from "../components/EligibilityPanel.jsx";
+import QuestionPanel from "../components/QuestionPanel.jsx";
 import { Alert, Badge, Button, Card, CardHeader, CheckIcon, FileIcon } from "../components/ui.jsx";
 import { api, getErrorMessage } from "../services/api.js";
 
@@ -157,6 +158,8 @@ export default function TenderDetailPage() {
       )}
 
       <EligibilityPanel tenderId={tenderId} hasRequirements={hasRequirements} />
+
+      {hasText && <QuestionPanel tenderId={tenderId} />}
 
       {hasRequirements && (
         <Card>

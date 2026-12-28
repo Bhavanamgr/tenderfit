@@ -5,6 +5,7 @@ from app.models.business import (
     BusinessProject,
     BusinessTurnover,
 )
+from app.models.chunk import PageChunk
 from app.models.tender import DocumentPage, ExtractedRequirement, TenderDocument
 from app.models.user import User
 
@@ -16,6 +17,7 @@ __all__ = [
     "DocumentPage",
     "EligibilityResult",
     "ExtractedRequirement",
+    "PageChunk",
     "TenderAnalysis",
     "TenderDocument",
     "User",

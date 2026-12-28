@@ -13,6 +13,7 @@ class Settings(BaseSettings):
     access_token_minutes: int = 30
     gemini_api_key: SecretStr
     gemini_model: str = Field(min_length=1)
+    gemini_embedding_model: str = Field(min_length=1)
 
     @property
     def database_url(self) -> URL:

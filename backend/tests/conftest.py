@@ -2,7 +2,7 @@ from collections.abc import Iterator
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, text
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
@@ -20,6 +20,8 @@ def get_test_db() -> Iterator[Session]:
 
 @pytest.fixture
 def client() -> Iterator[TestClient]:
+    with test_engine.begin() as connection:
+        connection.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
     Base.metadata.drop_all(test_engine)
     Base.metadata.create_all(test_engine)
     app.dependency_overrides[get_db] = get_test_db
