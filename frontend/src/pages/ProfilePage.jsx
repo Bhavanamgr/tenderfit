@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 
-import Field from "../components/Field.jsx";
+import Field, { SelectField } from "../components/Field.jsx";
 import { CertificationRows, ProjectRows } from "../components/ProfileLists.jsx";
 import TurnoverRows from "../components/TurnoverRows.jsx";
+import { Alert, Button, Card, CardHeader, PageHeader } from "../components/ui.jsx";
 import { api, getErrorMessage } from "../services/api.js";
 
 const EMPTY_PROFILE = {
@@ -79,64 +80,74 @@ export default function ProfilePage() {
     }
   }
 
-  if (!form) return <p>{error || "Loading..."}</p>;
+  if (!form) return <p className="text-slate-600">{error || "Loading your profile..."}</p>;
 
   return (
-    <form onSubmit={handleSubmit} className="max-w-xl space-y-6">
-      <h1 className="text-2xl font-bold">Business profile</h1>
-
-      <Field
-        label="Business name"
-        required
-        maxLength={200}
-        value={form.name}
-        onChange={(event) => update("name", event.target.value)}
-      />
-      <label className="block">
-        Business type
-        <select
-          value={form.business_type}
-          onChange={(event) => update("business_type", event.target.value)}
-          className="mt-1 block w-full rounded border border-gray-400 px-3 py-2"
-        >
-          {Object.entries(BUSINESS_TYPES).map(([value, label]) => (
-            <option key={value} value={value}>{label}</option>
-          ))}
-        </select>
-      </label>
-      <Field
-        label="Business start date (optional)"
-        type="date"
-        value={form.started_on}
-        onChange={(event) => update("started_on", event.target.value)}
-      />
-      <Field
-        label="GSTIN, 15 characters (optional)"
-        pattern="[0-9A-Z]{15}"
-        maxLength={15}
-        value={form.gstin}
-        onChange={(event) => update("gstin", event.target.value.toUpperCase())}
-      />
-      <Field
-        label="Udyam registration number (optional)"
-        maxLength={30}
-        value={form.udyam_number}
-        onChange={(event) => update("udyam_number", event.target.value)}
+    <form onSubmit={handleSubmit}>
+      <PageHeader
+        title="Business profile"
+        description="These details are compared with each tender's eligibility rules. Missing details are shown as Unclear, never guessed."
       />
 
-      <TurnoverRows rows={form.turnovers} onChange={(rows) => update("turnovers", rows)} />
-      <CertificationRows rows={form.certifications} onChange={(rows) => update("certifications", rows)} />
-      <ProjectRows rows={form.projects} onChange={(rows) => update("projects", rows)} />
+      <div className="space-y-6">
+        <Card>
+          <CardHeader title="Business details" />
+          <div className="grid gap-5 sm:grid-cols-2">
+            <div className="sm:col-span-2">
+              <Field
+                label="Business name"
+                required
+                maxLength={200}
+                value={form.name}
+                onChange={(event) => update("name", event.target.value)}
+              />
+            </div>
+            <SelectField
+              label="Business type"
+              value={form.business_type}
+              onChange={(event) => update("business_type", event.target.value)}
+            >
+              {Object.entries(BUSINESS_TYPES).map(([value, label]) => (
+                <option key={value} value={value}>{label}</option>
+              ))}
+            </SelectField>
+            <Field
+              label="Business start date (optional)"
+              hint="Used to work out years of experience."
+              type="date"
+              value={form.started_on}
+              onChange={(event) => update("started_on", event.target.value)}
+            />
+            <Field
+              label="GSTIN (optional)"
+              hint="15 characters, letters and numbers."
+              pattern="[0-9A-Z]{15}"
+              maxLength={15}
+              value={form.gstin}
+              onChange={(event) => update("gstin", event.target.value.toUpperCase())}
+            />
+            <Field
+              label="Udyam registration number (optional)"
+              hint="For micro, small and medium enterprises."
+              maxLength={30}
+              value={form.udyam_number}
+              onChange={(event) => update("udyam_number", event.target.value)}
+            />
+          </div>
+        </Card>
 
-      {error && <p role="alert" className="text-red-700">{error}</p>}
-      {saved && <p role="status" className="text-green-800">Profile saved.</p>}
+        <TurnoverRows rows={form.turnovers} onChange={(rows) => update("turnovers", rows)} />
+        <CertificationRows rows={form.certifications} onChange={(rows) => update("certifications", rows)} />
+        <ProjectRows rows={form.projects} onChange={(rows) => update("projects", rows)} />
 
-      <button
-        disabled={saving}
-        className="rounded bg-blue-700 px-4 py-2 text-white hover:bg-blue-800 disabled:opacity-50"
-      >
-        {saving ? "Saving..." : "Save profile"}
-      </button>
+        <div className="sticky bottom-0 -mx-4 border-t border-slate-200 bg-white/95 px-4 py-4 sm:mx-0 sm:rounded-xl sm:border sm:shadow-sm">
+          <div className="flex flex-wrap items-center justify-end gap-3">
+            {error && <Alert tone="error">{error}</Alert>}
+            {saved && <Alert tone="success">Profile saved.</Alert>}
+            <Button disabled={saving}>{saving ? "Saving..." : "Save profile"}</Button>
+          </div>
+        </div>
+      </div>
     </form>
   );
 }

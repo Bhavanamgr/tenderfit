@@ -1,4 +1,5 @@
-import Field from "./Field.jsx";
+import Field, { SelectField } from "./Field.jsx";
+import { Button, Card, CardHeader, EmptyState } from "./ui.jsx";
 
 const rupees = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" });
 
@@ -19,52 +20,59 @@ export default function TurnoverRows({ rows, onChange }) {
   }
 
   return (
-    <fieldset className="space-y-4">
-      <legend className="text-lg font-bold">Annual turnover</legend>
-      {rows.map((row, index) => (
-        <div key={row.year_start} className="flex flex-wrap items-start gap-4">
-          <label className="block">
-            Financial year
-            <select
-              value={row.year_start}
-              onChange={(event) => updateRow(index, { year_start: Number(event.target.value) })}
-              className="mt-1 block rounded border border-gray-400 px-3 py-2"
+    <Card>
+      <CardHeader
+        title="Annual turnover"
+        description="Tenders usually ask for the last three completed financial years (April to March)."
+        actions={
+          nextYear && (
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => onChange([...rows, { year_start: nextYear, amount: "" }])}
             >
-              {YEARS.filter((year) => year === row.year_start || !usedYears.includes(year)).map(
-                (year) => <option key={year} value={year}>{yearLabel(year)}</option>,
-              )}
-            </select>
-          </label>
-          <div>
-            <Field
-              label="Turnover in rupees"
-              type="number"
-              min="0"
-              step="0.01"
-              required
-              value={row.amount}
-              onChange={(event) => updateRow(index, { amount: event.target.value })}
-            />
-            {row.amount && <p className="text-sm text-gray-600">{rupees.format(row.amount)}</p>}
-          </div>
-          <button
-            type="button"
-            onClick={() => onChange(rows.filter((_, i) => i !== index))}
-            className="mt-8 text-red-700 hover:underline"
-          >
-            Remove
-          </button>
+              Add a year
+            </Button>
+          )
+        }
+      />
+      {rows.length === 0 ? (
+        <EmptyState title="No turnover added yet">Add at least the last three financial years.</EmptyState>
+      ) : (
+        <div className="divide-y divide-slate-100">
+          {rows.map((row, index) => (
+            <div key={row.year_start} className="grid items-start gap-4 py-4 first:pt-0 last:pb-0 sm:grid-cols-[180px_1fr_auto]">
+              <SelectField
+                label="Financial year"
+                value={row.year_start}
+                onChange={(event) => updateRow(index, { year_start: Number(event.target.value) })}
+              >
+                {YEARS.filter((year) => year === row.year_start || !usedYears.includes(year)).map((year) => (
+                  <option key={year} value={year}>{yearLabel(year)}</option>
+                ))}
+              </SelectField>
+              <Field
+                label="Turnover in rupees"
+                hint={row.amount ? rupees.format(row.amount) : "Numbers only, for example 7000000"}
+                type="number"
+                min="0"
+                step="0.01"
+                required
+                value={row.amount}
+                onChange={(event) => updateRow(index, { amount: event.target.value })}
+              />
+              <Button
+                type="button"
+                variant="danger"
+                className="sm:mt-6"
+                onClick={() => onChange(rows.filter((_, i) => i !== index))}
+              >
+                Remove
+              </Button>
+            </div>
+          ))}
         </div>
-      ))}
-      {nextYear && (
-        <button
-          type="button"
-          onClick={() => onChange([...rows, { year_start: nextYear, amount: "" }])}
-          className="text-blue-700 hover:underline"
-        >
-          Add a year
-        </button>
       )}
-    </fieldset>
+    </Card>
   );
 }

@@ -1,40 +1,52 @@
 import Field from "./Field.jsx";
+import { Button, Card, CardHeader, EmptyState } from "./ui.jsx";
 
-function ListRows({ title, addLabel, fields, emptyRow, rows, onChange }) {
+function ListRows({ title, description, addLabel, emptyTitle, fields, emptyRow, rows, onChange }) {
   function updateRow(index, name, value) {
     onChange(rows.map((row, i) => (i === index ? { ...row, [name]: value || null } : row)));
   }
 
   return (
-    <fieldset className="space-y-4">
-      <legend className="text-lg font-bold">{title}</legend>
-      {rows.map((row, index) => (
-        <div key={index} className="space-y-3 rounded border border-gray-300 p-4">
-          {fields.map(({ name, ...inputProps }) => (
-            <Field
-              key={name}
-              {...inputProps}
-              value={row[name] ?? ""}
-              onChange={(event) => updateRow(index, name, event.target.value)}
-            />
+    <Card>
+      <CardHeader
+        title={title}
+        description={description}
+        actions={
+          <Button type="button" variant="secondary" onClick={() => onChange([...rows, emptyRow])}>
+            {addLabel}
+          </Button>
+        }
+      />
+      {rows.length === 0 ? (
+        <EmptyState title={emptyTitle} />
+      ) : (
+        <div className="space-y-4">
+          {rows.map((row, index) => (
+            <div key={index} className="rounded-lg border border-slate-200 bg-slate-50/60 p-4">
+              <div className="grid gap-4 sm:grid-cols-2">
+                {fields.map(({ name, ...inputProps }) => (
+                  <Field
+                    key={name}
+                    {...inputProps}
+                    value={row[name] ?? ""}
+                    onChange={(event) => updateRow(index, name, event.target.value)}
+                  />
+                ))}
+              </div>
+              <div className="mt-3 flex justify-end">
+                <Button
+                  type="button"
+                  variant="danger"
+                  onClick={() => onChange(rows.filter((_, i) => i !== index))}
+                >
+                  Remove
+                </Button>
+              </div>
+            </div>
           ))}
-          <button
-            type="button"
-            onClick={() => onChange(rows.filter((_, i) => i !== index))}
-            className="text-red-700 hover:underline"
-          >
-            Remove
-          </button>
         </div>
-      ))}
-      <button
-        type="button"
-        onClick={() => onChange([...rows, emptyRow])}
-        className="text-blue-700 hover:underline"
-      >
-        {addLabel}
-      </button>
-    </fieldset>
+      )}
+    </Card>
   );
 }
 
@@ -42,7 +54,9 @@ export function CertificationRows({ rows, onChange }) {
   return (
     <ListRows
       title="Certifications"
+      description="For example ISO 9001. Add the expiry date so expired certificates can be spotted."
       addLabel="Add a certificate"
+      emptyTitle="No certificates added"
       emptyRow={{ name: null, number: null, valid_until: null }}
       fields={[
         { name: "name", label: "Certificate name", required: true, maxLength: 200 },
@@ -59,7 +73,9 @@ export function ProjectRows({ rows, onChange }) {
   return (
     <ListRows
       title="Past projects"
+      description="Completed work that can count as 'similar work' in a tender."
       addLabel="Add a project"
+      emptyTitle="No projects added"
       emptyRow={{ title: null, category: null, value: null, completed_on: null }}
       fields={[
         { name: "title", label: "Project title", required: true, maxLength: 300 },

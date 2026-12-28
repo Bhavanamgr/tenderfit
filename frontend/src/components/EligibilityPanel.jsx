@@ -1,26 +1,106 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 
+import {
+  Alert,
+  Badge,
+  Button,
+  Card,
+  CardHeader,
+  CheckIcon,
+  CrossIcon,
+  EmptyState,
+  InfoIcon,
+  QuestionIcon,
+  UserCheckIcon,
+} from "./ui.jsx";
 import { api, getErrorMessage } from "../services/api.js";
 
-const RESULT_STYLES = {
-  ELIGIBLE: { label: "Eligible", badge: "bg-green-100 text-green-900", box: "border-green-300 bg-green-50" },
-  NOT_ELIGIBLE: { label: "Not eligible", badge: "bg-red-100 text-red-900", box: "border-red-300 bg-red-50" },
-  UNCLEAR: { label: "Unclear", badge: "bg-amber-100 text-amber-900", box: "border-amber-300 bg-amber-50" },
+const CATEGORY_LABELS = {
+  turnover: "Turnover",
+  experience: "Experience",
+  certification: "Certification",
+  similar_work: "Similar work",
+  registration: "Registration",
+  other: "Other condition",
 };
 
-const SUMMARIES = {
-  ELIGIBLE: "Your business meets every mandatory requirement that could be checked.",
-  NOT_ELIGIBLE: "Your business does not meet at least one mandatory requirement.",
-  UNCLEAR: "Some mandatory requirements could not be confirmed. See what is missing below.",
+const RESULT_META = {
+  ELIGIBLE: {
+    label: "Eligible",
+    tone: "green",
+    Icon: CheckIcon,
+    banner: "border-emerald-200 bg-emerald-50",
+    iconCircle: "bg-emerald-600 text-white",
+    bar: "border-l-emerald-500",
+    summary: "Your business meets every mandatory requirement that could be checked.",
+  },
+  NOT_ELIGIBLE: {
+    label: "Not eligible",
+    tone: "red",
+    Icon: CrossIcon,
+    banner: "border-red-200 bg-red-50",
+    iconCircle: "bg-red-600 text-white",
+    bar: "border-l-red-500",
+    summary: "Your business does not meet at least one mandatory requirement.",
+  },
+  UNCLEAR: {
+    label: "Unclear",
+    tone: "amber",
+    Icon: QuestionIcon,
+    banner: "border-amber-200 bg-amber-50",
+    iconCircle: "bg-amber-500 text-white",
+    bar: "border-l-amber-400",
+    summary: "Some mandatory requirements could not be confirmed. See what needs your attention below.",
+  },
 };
 
-function ResultBadge({ result, confirmed }) {
-  if (confirmed) {
-    return <span className="rounded bg-blue-100 px-2 py-0.5 text-sm font-medium text-blue-900">Confirmed by you</span>;
-  }
-  const style = RESULT_STYLES[result] ?? RESULT_STYLES.UNCLEAR;
-  return <span className={`rounded px-2 py-0.5 text-sm font-medium ${style.badge}`}>{style.label}</span>;
+const CONFIRMED_META = { label: "Confirmed by you", tone: "navy", bar: "border-l-navy-500" };
+
+function metaFor(item) {
+  return item.user_confirmed ? CONFIRMED_META : RESULT_META[item.result] ?? RESULT_META.UNCLEAR;
+}
+
+function Stat({ label, value, className }) {
+  return (
+    <div className="rounded-lg border border-slate-200 bg-white px-4 py-3">
+      <p className={`text-2xl font-bold ${className}`}>{value}</p>
+      <p className="text-xs font-medium uppercase tracking-wide text-slate-500">{label}</p>
+    </div>
+  );
+}
+
+function ResultItem({ item, saving, onConfirm }) {
+  const meta = metaFor(item);
+  return (
+    <li className={`rounded-lg border border-l-4 border-slate-200 bg-white p-4 ${meta.bar}`}>
+      <div className="flex flex-wrap items-center gap-2">
+        <Badge tone={meta.tone}>{meta.label}</Badge>
+        <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+          {CATEGORY_LABELS[item.category] ?? item.category}
+        </span>
+        {!item.is_mandatory && <Badge>Optional</Badge>}
+        <span className="ml-auto text-xs text-slate-500">Page {item.page_number}</span>
+      </div>
+      <p className="mt-2 font-semibold text-slate-900">{item.description}</p>
+      <p className="mt-1 text-sm text-slate-700">{item.explanation}</p>
+      <blockquote className="mt-3 rounded-md bg-slate-50 px-3 py-2 text-sm italic text-slate-600">
+        "{item.source_quote}"
+      </blockquote>
+      {item.result === "UNCLEAR" && (
+        <label className="mt-3 flex items-start gap-2 text-sm text-slate-700">
+          <input
+            type="checkbox"
+            className="mt-0.5 h-4 w-4 rounded border-slate-300 accent-navy-700"
+            checked={item.user_confirmed}
+            disabled={saving}
+            onChange={(event) => onConfirm(item, event.target.checked)}
+          />
+          I have checked this myself and my business meets this condition.
+        </label>
+      )}
+    </li>
+  );
 }
 
 export default function EligibilityPanel({ tenderId, hasRequirements }) {
@@ -67,89 +147,100 @@ export default function EligibilityPanel({ tenderId, hasRequirements }) {
 
   if (!hasRequirements) return null;
 
-  const count = (result) =>
-    analysis.results.filter((r) => r.result === result && !r.user_confirmed).length;
-  const confirmedCount = analysis ? analysis.results.filter((r) => r.user_confirmed).length : 0;
-  const overall = analysis && (RESULT_STYLES[analysis.overall_result] ?? RESULT_STYLES.UNCLEAR);
+  const results = analysis?.results ?? [];
+  const needsAttention = results.filter((r) => r.result === "NOT_ELIGIBLE" || (r.result === "UNCLEAR" && !r.user_confirmed));
+  const met = results.filter((r) => r.result === "ELIGIBLE" || r.user_confirmed);
+  const count = (result) => results.filter((r) => r.result === result && !r.user_confirmed).length;
+  const confirmedCount = results.filter((r) => r.user_confirmed).length;
+  const overall = analysis && (RESULT_META[analysis.overall_result] ?? RESULT_META.UNCLEAR);
 
   return (
-    <section className="space-y-4">
-      <div className="flex flex-wrap items-center gap-4">
-        <h2 className="text-xl font-bold">Eligibility check</h2>
-        <button
-          onClick={checkEligibility}
-          disabled={checking}
-          className="rounded bg-blue-700 px-4 py-2 text-white hover:bg-blue-800 disabled:opacity-50"
-        >
-          {checking ? "Checking..." : analysis ? "Check again" : "Check eligibility"}
-        </button>
-      </div>
+    <Card>
+      <CardHeader
+        title="Eligibility result"
+        description="Your business profile compared with each requirement, using clear rules."
+        actions={
+          <Button onClick={checkEligibility} disabled={checking}>
+            {checking ? "Checking..." : analysis ? "Check again" : "Check eligibility"}
+          </Button>
+        }
+      />
 
       {error && (
-        <p role="alert" className="text-red-700">
-          {error}{" "}
-          {error.includes("profile") && (
-            <Link to="/profile" className="underline">Go to your profile</Link>
-          )}
-        </p>
+        <div className="mb-4">
+          <Alert tone="error">
+            {error}{" "}
+            {error.includes("profile") && (
+              <Link to="/profile" className="font-semibold underline">Go to your business profile</Link>
+            )}
+          </Alert>
+        </div>
       )}
 
       {!analysis ? (
-        <p className="text-gray-700">
-          Compare these requirements with your business profile to see if you are eligible.
-        </p>
+        <EmptyState title="Not checked yet">
+          Click "Check eligibility" to compare these requirements with your business profile.
+        </EmptyState>
       ) : (
-        <>
-          <div className={`rounded border-2 p-4 ${overall.box}`}>
-            <p className="text-sm text-gray-700">Overall result</p>
-            <p className="text-3xl font-bold">{overall.label}</p>
-            <p className="mt-1">{SUMMARIES[analysis.overall_result]}</p>
-            {confirmedCount > 0 && (
-              <p className="mt-1 text-sm">This result includes conditions you confirmed yourself.</p>
-            )}
-            <p className="mt-2 text-sm text-gray-700">
-              {count("ELIGIBLE")} eligible, {confirmedCount} confirmed by you, {count("NOT_ELIGIBLE")} not
-              eligible, {count("UNCLEAR")} unclear.
-              Checked on {new Date(analysis.created_at).toLocaleString("en-IN")}.
+        <div className="space-y-6">
+          <div className={`flex flex-wrap items-center gap-4 rounded-xl border p-5 ${overall.banner}`}>
+            <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full ${overall.iconCircle}`}>
+              <overall.Icon className="h-6 w-6" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="text-xs font-semibold uppercase tracking-wide text-slate-600">Overall result</p>
+              <p className="text-2xl font-bold text-slate-900">{overall.label}</p>
+              <p className="mt-0.5 text-sm text-slate-700">{overall.summary}</p>
+              {confirmedCount > 0 && (
+                <p className="mt-1 flex items-center gap-1.5 text-sm text-navy-800">
+                  <UserCheckIcon className="h-4 w-4" />
+                  This result includes {confirmedCount} condition{confirmedCount > 1 ? "s" : ""} you confirmed yourself.
+                </p>
+              )}
+            </div>
+            <p className="text-xs text-slate-500">
+              Checked {new Date(analysis.created_at).toLocaleString("en-IN")}
             </p>
           </div>
 
-          <ul className="space-y-3">
-            {analysis.results.map((item) => (
-              <li key={item.id} className="rounded border border-gray-300 p-4">
-                <div className="flex flex-wrap items-center gap-2">
-                  <ResultBadge result={item.result} confirmed={item.user_confirmed} />
-                  {!item.is_mandatory && (
-                    <span className="rounded bg-gray-100 px-2 py-0.5 text-sm">Optional</span>
-                  )}
-                  <span className="text-sm text-gray-700">Page {item.page_number}</span>
-                </div>
-                <p className="mt-2 font-medium">{item.description}</p>
-                <p className="mt-1">{item.explanation}</p>
-                <p className="mt-2 border-l-4 border-gray-300 pl-3 text-sm italic text-gray-600">
-                  "{item.source_quote}"
-                </p>
-                {item.result === "UNCLEAR" && (
-                  <label className="mt-3 flex items-center gap-2 text-sm">
-                    <input
-                      type="checkbox"
-                      checked={item.user_confirmed}
-                      disabled={savingId === item.id}
-                      onChange={(event) => setConfirmed(item, event.target.checked)}
-                    />
-                    I have checked this myself and my business meets this condition.
-                  </label>
-                )}
-              </li>
-            ))}
-          </ul>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <Stat label="Eligible" value={count("ELIGIBLE")} className="text-emerald-700" />
+            <Stat label="Confirmed by you" value={confirmedCount} className="text-navy-700" />
+            <Stat label="Not eligible" value={count("NOT_ELIGIBLE")} className="text-red-700" />
+            <Stat label="Unclear" value={count("UNCLEAR")} className="text-amber-700" />
+          </div>
 
-          <p className="text-sm text-gray-600">
-            This is an automated check to help you. Please verify every condition in the original tender
-            document before applying.
-          </p>
-        </>
+          {needsAttention.length > 0 && (
+            <div>
+              <h3 className="mb-3 font-semibold">Needs your attention ({needsAttention.length})</h3>
+              <ul className="space-y-3">
+                {needsAttention.map((item) => (
+                  <ResultItem key={item.id} item={item} saving={savingId === item.id} onConfirm={setConfirmed} />
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {met.length > 0 && (
+            <div>
+              <h3 className="mb-3 font-semibold">Requirements met ({met.length})</h3>
+              <ul className="space-y-3">
+                {met.map((item) => (
+                  <ResultItem key={item.id} item={item} saving={savingId === item.id} onConfirm={setConfirmed} />
+                ))}
+              </ul>
+            </div>
+          )}
+
+          <div className="flex gap-2 rounded-md bg-slate-50 px-4 py-3 text-sm text-slate-600">
+            <InfoIcon className="mt-0.5 h-4 w-4 shrink-0" />
+            <p>
+              This is an automated check to help you. Requirements were found by AI and decided by clear rules.
+              Please verify every condition in the original tender document before applying.
+            </p>
+          </div>
+        </div>
       )}
-    </section>
+    </Card>
   );
 }

@@ -1,5 +1,9 @@
 import { useState } from "react";
+import { Link } from "react-router";
 
+import AuthCard from "../components/AuthCard.jsx";
+import Field from "../components/Field.jsx";
+import { Alert, Button } from "../components/ui.jsx";
 import { api, getErrorMessage } from "../services/api.js";
 
 export default function RegisterPage() {
@@ -24,28 +28,41 @@ export default function RegisterPage() {
   }
 
   if (registered) {
-    return <p className="text-green-800">Account created for {email}.</p>;
+    return (
+      <AuthCard title="Account created" description={`Your account for ${email} is ready.`}>
+        <Link
+          to="/login"
+          className="inline-flex w-full items-center justify-center rounded-md bg-navy-700 px-4 py-2 text-sm font-semibold text-white hover:bg-navy-800"
+        >
+          Continue to log in
+        </Link>
+      </AuthCard>
+    );
   }
 
   return (
-    <form onSubmit={handleSubmit} className="max-w-sm space-y-4">
-      <h1 className="text-2xl font-bold">Create an account</h1>
-
-      <label className="block">
-        Email
-        <input
+    <AuthCard
+      title="Create your account"
+      description="Free to use. You only need an email and a password."
+      footer={
+        <>
+          Already have an account?{" "}
+          <Link to="/login" className="font-semibold text-navy-700 hover:underline">Log in</Link>
+        </>
+      }
+    >
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <Field
+          label="Email"
           type="email"
           required
           autoComplete="email"
           value={email}
           onChange={(event) => setEmail(event.target.value)}
-          className="mt-1 w-full rounded border border-gray-400 px-3 py-2"
         />
-      </label>
-
-      <label className="block">
-        Password (at least 8 characters)
-        <input
+        <Field
+          label="Password"
+          hint="At least 8 characters."
           type="password"
           required
           minLength={8}
@@ -53,18 +70,12 @@ export default function RegisterPage() {
           autoComplete="new-password"
           value={password}
           onChange={(event) => setPassword(event.target.value)}
-          className="mt-1 w-full rounded border border-gray-400 px-3 py-2"
         />
-      </label>
-
-      {error && <p role="alert" className="text-red-700">{error}</p>}
-
-      <button
-        disabled={saving}
-        className="rounded bg-blue-700 px-4 py-2 text-white hover:bg-blue-800 disabled:opacity-50"
-      >
-        {saving ? "Creating..." : "Create account"}
-      </button>
-    </form>
+        {error && <Alert tone="error">{error}</Alert>}
+        <Button disabled={saving} className="w-full">
+          {saving ? "Creating account..." : "Create account"}
+        </Button>
+      </form>
+    </AuthCard>
   );
 }

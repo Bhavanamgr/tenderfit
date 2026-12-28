@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 
 import EligibilityPanel from "../components/EligibilityPanel.jsx";
+import { Alert, Badge, Button, Card, CardHeader, CheckIcon, FileIcon } from "../components/ui.jsx";
 import { api, getErrorMessage } from "../services/api.js";
 
 const CATEGORY_LABELS = {
@@ -10,7 +11,7 @@ const CATEGORY_LABELS = {
   certification: "Certification",
   similar_work: "Similar work",
   registration: "Registration",
-  other: "Other",
+  other: "Other condition",
 };
 
 const rupees = new Intl.NumberFormat("en-IN", {
@@ -19,33 +20,55 @@ const rupees = new Intl.NumberFormat("en-IN", {
   maximumFractionDigits: 0,
 });
 
-function RequirementCard({ requirement }) {
+function Steps({ hasText, hasRequirements }) {
+  const steps = [
+    { label: "PDF text read", done: hasText },
+    { label: "Requirements found by AI", done: hasRequirements },
+    { label: "Eligibility checked by rules", done: false, current: hasRequirements },
+  ];
+  return (
+    <ol className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
+      {steps.map((step, index) => (
+        <li key={step.label} className="flex items-center gap-2">
+          <span
+            className={`flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold ${
+              step.done ? "bg-emerald-600 text-white" : step.current ? "bg-navy-700 text-white" : "bg-slate-200 text-slate-600"
+            }`}
+          >
+            {step.done ? <CheckIcon className="h-3.5 w-3.5" /> : index + 1}
+          </span>
+          <span className={step.done || step.current ? "font-medium text-slate-800" : "text-slate-500"}>
+            {step.label}
+          </span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function RequirementItem({ requirement }) {
   const needsReview = requirement.review_status === "needs_review";
   return (
-    <li className="rounded border border-gray-300 p-4">
-      <div className="flex flex-wrap items-center gap-2 text-sm">
-        <span className="rounded bg-gray-100 px-2 py-0.5 font-medium">
+    <li className="py-4 first:pt-0 last:pb-0">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
           {CATEGORY_LABELS[requirement.category] ?? requirement.category}
         </span>
-        <span className="text-gray-700">Page {requirement.page_number}</span>
-        {!requirement.is_mandatory && (
-          <span className="rounded bg-gray-100 px-2 py-0.5">Not mandatory</span>
-        )}
+        {!requirement.is_mandatory && <Badge>Optional</Badge>}
         {needsReview ? (
-          <span className="rounded bg-amber-100 px-2 py-0.5 text-amber-900">
-            Needs review: quote not found on this page
-          </span>
+          <Badge tone="amber">Needs review: quote not found on page</Badge>
         ) : (
-          <span className="rounded bg-green-100 px-2 py-0.5 text-green-900">Quote verified</span>
+          <Badge tone="green">Quote verified</Badge>
         )}
+        <span className="ml-auto text-xs text-slate-500">Page {requirement.page_number}</span>
       </div>
-      <p className="mt-2 font-medium">{requirement.description}</p>
+      <p className="mt-1.5 font-medium text-slate-900">{requirement.description}</p>
       {requirement.amount_rupees !== null && (
-        <p className="text-sm text-gray-700">Amount: {rupees.format(requirement.amount_rupees)}</p>
+        <p className="text-sm text-slate-600">Amount: {rupees.format(requirement.amount_rupees)}</p>
       )}
-      <blockquote className="mt-2 border-l-4 border-gray-300 pl-3 text-sm italic text-gray-700">
+      <p className="mt-2 border-l-2 border-slate-200 pl-3 text-sm italic text-slate-600">
         "{requirement.source_quote}"
-      </blockquote>
+      </p>
     </li>
   );
 }
@@ -80,67 +103,94 @@ export default function TenderDetailPage() {
     }
   }
 
-  if (error) return <p role="alert" className="text-red-700">{error}</p>;
-  if (!tender) return <p>Loading...</p>;
+  if (error) return <Alert tone="error">{error}</Alert>;
+  if (!tender) return <p className="text-slate-600">Loading tender...</p>;
 
+  const hasText = tender.status !== "no_text";
+  const hasRequirements = requirements.length > 0;
   const needsReviewCount = requirements.filter((r) => r.review_status === "needs_review").length;
+
+  const analyseButton = (
+    <Button variant={hasRequirements ? "secondary" : "primary"} onClick={analyse} disabled={analysing}>
+      {analysing ? "Reading tender..." : hasRequirements ? "Find requirements again" : "Find requirements with AI"}
+    </Button>
+  );
 
   return (
     <div className="space-y-6">
-      <Link to="/tenders" className="text-blue-700 hover:underline">Back to tenders</Link>
-      <div>
-        <h1 className="text-2xl font-bold">{tender.filename}</h1>
-        <p className="text-gray-700">{tender.page_count} pages</p>
-      </div>
+      <Link to="/tenders" className="text-sm font-semibold text-navy-700 hover:underline">
+        &larr; Back to tenders
+      </Link>
 
-      {tender.status === "no_text" ? (
-        <p className="text-red-700">
-          No readable text was found. This looks like a scanned PDF, which is not supported yet.
-        </p>
-      ) : (
-        <section className="space-y-4">
-          <div className="flex flex-wrap items-center gap-4">
-            <h2 className="text-xl font-bold">Eligibility requirements</h2>
-            <button
-              onClick={analyse}
-              disabled={analysing}
-              className="rounded bg-blue-700 px-4 py-2 text-white hover:bg-blue-800 disabled:opacity-50"
-            >
-              {analysing ? "Analysing..." : requirements.length ? "Analyse again" : "Analyse with AI"}
-            </button>
+      <Card>
+        <div className="flex flex-wrap items-start gap-4">
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-navy-50 text-navy-700">
+            <FileIcon className="h-6 w-6" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <h1 className="break-words text-xl font-bold sm:text-2xl">{tender.filename}</h1>
+            <p className="mt-1 text-sm text-slate-600">
+              {tender.page_count} pages, uploaded {new Date(tender.uploaded_at).toLocaleDateString("en-IN")}
+            </p>
           </div>
+        </div>
+        <div className="mt-5 border-t border-slate-100 pt-4">
+          <Steps hasText={hasText} hasRequirements={hasRequirements} />
+        </div>
+      </Card>
 
-          {analysing && <p className="text-gray-700">The AI is reading the tender. This can take up to a minute.</p>}
-          {analyseError && <p role="alert" className="text-red-700">{analyseError}</p>}
-
-          {requirements.length === 0 && !analysing ? (
-            <p className="text-gray-700">Not analysed yet. Click the button to find the requirements.</p>
-          ) : (
-            <>
-              <p className="text-sm text-gray-700">
-                {requirements.length} requirements found
-                {needsReviewCount > 0 && `, ${needsReviewCount} need review`}. These were extracted by AI:
-                always check them against the original tender.
-              </p>
-              <ul className="space-y-3">
-                {requirements.map((requirement) => (
-                  <RequirementCard key={requirement.id} requirement={requirement} />
-                ))}
-              </ul>
-            </>
-          )}
-        </section>
+      {!hasText && (
+        <Alert tone="warning">
+          No readable text was found. This looks like a scanned PDF, which is not supported yet.
+        </Alert>
       )}
 
-      <EligibilityPanel tenderId={tenderId} hasRequirements={requirements.length > 0} />
+      {hasText && !hasRequirements && (
+        <Card>
+          <CardHeader
+            title="Find the eligibility requirements"
+            description="AI reads the tender and lists each requirement with its page number and exact quote. This can take up to a minute."
+            actions={analyseButton}
+          />
+          {analyseError && <Alert tone="error">{analyseError}</Alert>}
+        </Card>
+      )}
 
-      <details className="rounded border border-gray-300 p-4">
-        <summary className="cursor-pointer font-medium">Show page text</summary>
-        <div className="mt-4 space-y-4">
+      <EligibilityPanel tenderId={tenderId} hasRequirements={hasRequirements} />
+
+      {hasRequirements && (
+        <Card>
+          <CardHeader
+            title={`Requirements found by AI (${requirements.length})`}
+            description={
+              needsReviewCount > 0
+                ? `${needsReviewCount} need review because their quote was not found on the page.`
+                : "Every quote was found on its page in the tender."
+            }
+            actions={analyseButton}
+          />
+          {analyseError && (
+            <div className="mb-4">
+              <Alert tone="error">{analyseError}</Alert>
+            </div>
+          )}
+          <ul className="divide-y divide-slate-100">
+            {requirements.map((requirement) => (
+              <RequirementItem key={requirement.id} requirement={requirement} />
+            ))}
+          </ul>
+        </Card>
+      )}
+
+      <details className="group rounded-xl border border-slate-200 bg-white shadow-sm">
+        <summary className="cursor-pointer px-5 py-4 font-semibold text-slate-800 sm:px-6">
+          Show the tender's page text
+        </summary>
+        <div className="space-y-5 border-t border-slate-100 px-5 py-5 sm:px-6">
           {tender.pages.map((page) => (
             <section key={page.page_number}>
-              <h3 className="font-bold">Page {page.page_number}</h3>
-              <p className="mt-1 whitespace-pre-wrap text-sm text-gray-800">
+              <h3 className="text-sm font-semibold text-slate-500">Page {page.page_number}</h3>
+              <p className="mt-1 whitespace-pre-wrap text-sm text-slate-800">
                 {page.text || "(No text on this page)"}
               </p>
             </section>
