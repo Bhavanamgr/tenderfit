@@ -21,11 +21,11 @@ const rupees = new Intl.NumberFormat("en-IN", {
   maximumFractionDigits: 0,
 });
 
-function Steps({ hasText, hasRequirements }) {
+function Steps({ hasText, hasRequirements, checked }) {
   const steps = [
     { label: "PDF text read", done: hasText },
     { label: "Requirements found by AI", done: hasRequirements },
-    { label: "Eligibility checked by rules", done: false, current: hasRequirements },
+    { label: "Eligibility checked by rules", done: checked, current: hasRequirements },
   ];
   return (
     <ol className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
@@ -81,6 +81,7 @@ export default function TenderDetailPage() {
   const [error, setError] = useState("");
   const [analyseError, setAnalyseError] = useState("");
   const [analysing, setAnalysing] = useState(false);
+  const [checked, setChecked] = useState(false);
 
   useEffect(() => {
     Promise.all([api.get(`/tenders/${tenderId}`), api.get(`/tenders/${tenderId}/requirements`)])
@@ -136,7 +137,7 @@ export default function TenderDetailPage() {
           </div>
         </div>
         <div className="mt-5 border-t border-slate-100 pt-4">
-          <Steps hasText={hasText} hasRequirements={hasRequirements} />
+          <Steps hasText={hasText} hasRequirements={hasRequirements} checked={checked} />
         </div>
       </Card>
 
@@ -157,7 +158,7 @@ export default function TenderDetailPage() {
         </Card>
       )}
 
-      <EligibilityPanel tenderId={tenderId} hasRequirements={hasRequirements} />
+      <EligibilityPanel tenderId={tenderId} hasRequirements={hasRequirements} onResult={setChecked} />
 
       {hasText && <QuestionPanel tenderId={tenderId} />}
 

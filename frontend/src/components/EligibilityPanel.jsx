@@ -103,7 +103,7 @@ function ResultItem({ item, saving, onConfirm }) {
   );
 }
 
-export default function EligibilityPanel({ tenderId, hasRequirements }) {
+export default function EligibilityPanel({ tenderId, hasRequirements, onResult }) {
   const [analysis, setAnalysis] = useState(null);
   const [checking, setChecking] = useState(false);
   const [error, setError] = useState("");
@@ -115,6 +115,11 @@ export default function EligibilityPanel({ tenderId, hasRequirements }) {
       .then((response) => setAnalysis(response.data[0] ?? null))
       .catch((requestError) => setError(getErrorMessage(requestError)));
   }, [tenderId]);
+
+  // tell the page whether a check has been run (for the progress steps)
+  useEffect(() => {
+    onResult?.(analysis !== null);
+  }, [analysis, onResult]);
 
   async function checkEligibility() {
     setError("");
