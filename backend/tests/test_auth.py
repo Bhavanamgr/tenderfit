@@ -30,3 +30,23 @@ def test_me_returns_logged_in_user(client):
     response = client.get("/auth/me", headers={"Authorization": f"Bearer {token}"})
     assert response.status_code == 200
     assert response.json()["email"] == USER["email"]
+
+
+def test_too_many_wrong_passwords_are_blocked(client):
+    client.post("/auth/register", json=USER)
+    wrong = {**LOGIN, "password": "wrong-password"}
+    for _ in range(5):
+        assert client.post("/auth/login", data=wrong).status_code == 401
+    assert client.post("/auth/login", data=wrong).status_code == 429
+    # even the right password waits until the block ends
+    assert client.post("/auth/login", data=LOGIN).status_code == 429
+
+
+def test_successful_login_resets_the_counter(client):
+    client.post("/auth/register", json=USER)
+    wrong = {**LOGIN, "password": "wrong-password"}
+    for _ in range(4):
+        client.post("/auth/login", data=wrong)
+    assert client.post("/auth/login", data=LOGIN).status_code == 200
+    for _ in range(4):
+        assert client.post("/auth/login", data=wrong).status_code == 401

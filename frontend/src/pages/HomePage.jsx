@@ -29,7 +29,7 @@ const PRINCIPLES = [
 
 export default function HomePage() {
   const { user } = useAuth();
-  const primaryLink = user ? "/tenders" : "/register";
+  const primaryLink = user ? "/dashboard" : "/register";
 
   return (
     <div className="space-y-14">
@@ -47,7 +47,7 @@ export default function HomePage() {
             to={primaryLink}
             className="rounded-md bg-white px-5 py-2.5 text-sm font-semibold text-navy-800 hover:bg-navy-50"
           >
-            {user ? "Go to my tenders" : "Create a free account"}
+            {user ? "Go to my dashboard" : "Create a free account"}
           </Link>
           {!user && (
             <Link

@@ -2,6 +2,7 @@ import { BrowserRouter, Link, NavLink, Route, Routes } from "react-router";
 
 import ProtectedRoute from "./components/ProtectedRoute.jsx";
 import { AuthProvider, useAuth } from "./context/AuthContext.jsx";
+import DashboardPage from "./pages/DashboardPage.jsx";
 import HomePage from "./pages/HomePage.jsx";
 import LoginPage from "./pages/LoginPage.jsx";
 import ProfilePage from "./pages/ProfilePage.jsx";
@@ -34,6 +35,7 @@ function Header() {
         <Logo />
         {user ? (
           <>
+            <NavLink to="/dashboard" className={navStyle}>Dashboard</NavLink>
             <NavLink to="/tenders" className={navStyle}>Tenders</NavLink>
             <NavLink to="/profile" className={navStyle}>Business profile</NavLink>
             <button
@@ -82,6 +84,7 @@ export default function App() {
               <Route path="/register" element={<RegisterPage />} />
               <Route path="/login" element={<LoginPage />} />
               <Route element={<ProtectedRoute />}>
+                <Route path="/dashboard" element={<DashboardPage />} />
                 <Route path="/profile" element={<ProfilePage />} />
                 <Route path="/tenders" element={<TendersPage />} />
                 <Route path="/tenders/:tenderId" element={<TenderDetailPage />} />

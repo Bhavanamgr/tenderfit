@@ -20,6 +20,8 @@ Indian government tenders are long PDFs, and the eligibility conditions (turnove
 - Rule-based eligibility check: **Eligible**, **Not eligible** or **Unclear** for each requirement, with a reason
 - Conditions that code can't check (for example "not blacklisted") can be confirmed by the user, and the report shows that clearly
 - Ask questions about a tender ("What is the EMD amount?") and get answers with page numbers, using RAG with pgvector
+- Dashboard with totals and the latest result for each tender
+- Login is blocked for 15 minutes after 5 wrong passwords
 
 ## How it works
 
@@ -41,7 +43,7 @@ The main design decision is that **AI reads the tender, but Python decides eligi
 | Database | PostgreSQL 17 with pgvector |
 | AI | Google Gemini (text generation and embeddings) |
 | PDF | pdfplumber |
-| Testing | Pytest (65 tests) |
+| Testing | Pytest (70+ tests) |
 | Running | Docker and Docker Compose |
 
 ## Running it locally
@@ -60,7 +62,7 @@ You need Docker Desktop and a Gemini API key from [Google AI Studio](https://ais
    - set `POSTGRES_PASSWORD` to any password
    - set `JWT_SECRET_KEY` to a random string of at least 32 characters
    - set `GEMINI_API_KEY` to your key
-   - check `GEMINI_MODEL` and `GEMINI_EMBEDDING_MODEL` are models your key can use (I used `gemini-3.5-flash-lite` and `gemini-embedding-001`)
+   - check `GEMINI_MODEL` and `GEMINI_EMBEDDING_MODEL` are models your key can use (Google retires models, so the defaults may need updating)
    - change `POSTGRES_PORT` if port 5432 is already in use on your machine
 
 3. Start everything and create the tables:
@@ -122,8 +124,7 @@ compose.yaml
 ## Next steps
 
 - OCR for scanned tenders
-- A dashboard with analysis history
-- Deployment with HTTPS and rate limiting
+- Deployment with HTTPS, and limits on AI requests per user
 - Exporting the eligibility report as a PDF
 
 ## Disclaimer

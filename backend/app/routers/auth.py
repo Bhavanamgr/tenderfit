@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
 
+from app.core.rate_limit import login_limiter
 from app.core.security import create_access_token
 from app.database.session import get_db
 from app.dependencies import CurrentUser
@@ -28,13 +29,22 @@ def login(
     form: Annotated[OAuth2PasswordRequestForm, Depends()],
     db: Annotated[Session, Depends(get_db)],
 ) -> Token:
+    email = form.username.strip().lower()
+    if login_limiter.is_blocked(email):
+        raise HTTPException(
+            status_code=429,
+            detail="Too many failed attempts. Please try again in 15 minutes.",
+        )
+
     user = authenticate_user(db, form.username, form.password)
     if user is None:
+        login_limiter.record_failure(email)
         raise HTTPException(
             status_code=401,
             detail="Incorrect email or password",
             headers={"WWW-Authenticate": "Bearer"},
         )
+    login_limiter.reset(email)
     return Token(access_token=create_access_token(user.id))
 
 

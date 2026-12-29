@@ -21,7 +21,7 @@ export default function LoginPage() {
     setLoading(true);
     try {
       await login(email, password);
-      navigate("/profile");
+      navigate("/dashboard");
     } catch (requestError) {
       setError(getErrorMessage(requestError));
       setLoading(false);
