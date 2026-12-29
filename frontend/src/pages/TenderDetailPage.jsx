@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router";
+import { Link, useNavigate, useParams } from "react-router";
 
 import EligibilityPanel from "../components/EligibilityPanel.jsx";
 import QuestionPanel from "../components/QuestionPanel.jsx";
@@ -81,6 +81,8 @@ export default function TenderDetailPage() {
   const [error, setError] = useState("");
   const [analyseError, setAnalyseError] = useState("");
   const [analysing, setAnalysing] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const navigate = useNavigate();
   const [checked, setChecked] = useState(false);
 
   useEffect(() => {
@@ -102,6 +104,18 @@ export default function TenderDetailPage() {
       setAnalyseError(getErrorMessage(requestError));
     } finally {
       setAnalysing(false);
+    }
+  }
+
+  async function deleteTender() {
+    if (!window.confirm(`Delete "${tender.filename}" and all its results? This cannot be undone.`)) return;
+    setDeleting(true);
+    try {
+      await api.delete(`/tenders/${tenderId}`);
+      navigate("/tenders");
+    } catch (requestError) {
+      setError(getErrorMessage(requestError));
+      setDeleting(false);
     }
   }
 
@@ -135,6 +149,9 @@ export default function TenderDetailPage() {
               {tender.page_count} pages, uploaded {new Date(tender.uploaded_at).toLocaleDateString("en-IN")}
             </p>
           </div>
+          <Button variant="danger" onClick={deleteTender} disabled={deleting}>
+            {deleting ? "Deleting..." : "Delete"}
+          </Button>
         </div>
         <div className="mt-5 border-t border-slate-100 pt-4">
           <Steps hasText={hasText} hasRequirements={hasRequirements} checked={checked} />

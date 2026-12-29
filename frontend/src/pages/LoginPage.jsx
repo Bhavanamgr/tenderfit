@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link, useNavigate, useSearchParams } from "react-router";
 
 import AuthCard from "../components/AuthCard.jsx";
 import Field from "../components/Field.jsx";
@@ -10,6 +10,7 @@ import { getErrorMessage } from "../services/api.js";
 export default function LoginPage() {
   const { login } = useAuth();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -40,6 +41,9 @@ export default function LoginPage() {
       }
     >
       <form onSubmit={handleSubmit} className="space-y-4">
+        {searchParams.get("expired") && !error && (
+          <Alert tone="info">Your session has expired. Please log in again.</Alert>
+        )}
         <Field
           label="Email"
           type="email"

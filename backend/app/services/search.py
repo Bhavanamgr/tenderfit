@@ -30,7 +30,7 @@ def index_tender(db: Session, tender: TenderDocument) -> int:
     db.execute(delete(PageChunk).where(PageChunk.document_id == tender.id))
     db.add_all(
         PageChunk(document_id=tender.id, page_number=page_number, text=chunk_text, embedding=vector)
-        for (page_number, chunk_text), vector in zip(pieces, vectors)
+        for (page_number, chunk_text), vector in zip(pieces, vectors, strict=True)
     )
     db.commit()
     return len(pieces)

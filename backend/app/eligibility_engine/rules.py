@@ -14,8 +14,6 @@ class RuleResult:
     explanation: str
 
 
-# ---------- small helpers ----------
-
 def format_rupees(amount) -> str:
     amount = Decimal(amount)
     if amount >= 10_000_000:
@@ -45,8 +43,6 @@ def full_years_between(start: date, end: date) -> int:
 def simplify(text: str) -> str:
     return re.sub(r"[^a-z0-9]", "", text.lower())
 
-
-# ---------- one check per category ----------
 
 def check_turnover(requirement, profile, today: date) -> RuleResult:
     if requirement.amount_rupees is None:

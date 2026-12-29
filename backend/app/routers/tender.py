@@ -12,6 +12,7 @@ from app.services.requirements import run_extraction
 from app.services.tender import (
     DuplicateTenderError,
     InvalidUploadError,
+    delete_tender,
     get_tender,
     list_tenders,
     upload_tender,
@@ -49,6 +50,11 @@ def read_tenders(current_user: CurrentUser, db: Database) -> list[TenderDocument
 @router.get("/{tender_id}", response_model=TenderDetail)
 def read_tender(tender: OwnTender) -> TenderDocument:
     return tender
+
+
+@router.delete("/{tender_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete(tender: OwnTender, db: Database) -> None:
+    delete_tender(db, tender)
 
 
 @router.post("/{tender_id}/extract", response_model=list[RequirementRead])

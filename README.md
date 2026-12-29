@@ -22,6 +22,7 @@ Indian government tenders are long PDFs, and the eligibility conditions (turnove
 - Ask questions about a tender ("What is the EMD amount?") and get answers with page numbers, using RAG with pgvector
 - Dashboard with totals and the latest result for each tender
 - Login is blocked for 15 minutes after 5 wrong passwords
+- Delete a tender with all its results; expired logins send you back to the login page
 
 ## How it works
 

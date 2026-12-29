@@ -73,3 +73,20 @@ def test_users_cannot_open_each_others_tenders(client):
     other = login_headers(client, "other@example.com")
     assert client.get(f"/tenders/{tender_id}", headers=other).status_code == 404
     assert client.get("/tenders", headers=other).json() == []
+
+
+def test_owner_can_delete_a_tender(client, tmp_path):
+    headers = login_headers(client)
+    tender_id = upload(client, headers).json()["id"]
+    assert list(tmp_path.iterdir())
+
+    assert client.delete(f"/tenders/{tender_id}", headers=headers).status_code == 204
+    assert client.get(f"/tenders/{tender_id}", headers=headers).status_code == 404
+    assert client.get("/tenders", headers=headers).json() == []
+    assert not list(tmp_path.iterdir())
+
+
+def test_users_cannot_delete_each_others_tenders(client):
+    tender_id = upload(client, login_headers(client)).json()["id"]
+    other = login_headers(client, "other@example.com")
+    assert client.delete(f"/tenders/{tender_id}", headers=other).status_code == 404

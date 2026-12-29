@@ -93,3 +93,10 @@ def get_tender(db: Session, user_id: int, tender_id: int) -> TenderDocument | No
             TenderDocument.id == tender_id, TenderDocument.user_id == user_id
         )
     )
+
+
+def delete_tender(db: Session, tender: TenderDocument) -> None:
+    path = UPLOAD_DIR / tender.storage_name
+    db.delete(tender)
+    db.commit()
+    path.unlink(missing_ok=True)

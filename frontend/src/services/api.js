@@ -10,6 +10,18 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    const loggingIn = error.config?.url === "/auth/login";
+    if (error.response?.status === 401 && !loggingIn && sessionStorage.getItem(TOKEN_KEY)) {
+      sessionStorage.removeItem(TOKEN_KEY);
+      window.location.assign("/login?expired=1");
+    }
+    return Promise.reject(error);
+  },
+);
+
 export function getErrorMessage(error) {
   const detail = error.response?.data?.detail;
   if (typeof detail === "string") return detail;
