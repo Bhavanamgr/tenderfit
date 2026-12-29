@@ -24,6 +24,20 @@ Indian government tenders are long PDFs, and the eligibility conditions (turnove
 - Login is blocked for 15 minutes after 5 wrong passwords
 - Delete a tender with all its results; expired logins send you back to the login page
 
+## Screenshots
+
+**Dashboard:** a summary of uploaded tenders and their latest results.
+
+![Dashboard](docs/screenshots/dashboard.png)
+
+**Requirements found by AI:** each requirement has its page number and a quote that was checked against the tender text.
+
+![Requirements found by AI](docs/screenshots/requirements.png)
+
+**Questions about the tender:** answers come only from the tender, with the pages they used.
+
+![Questions about the tender](docs/screenshots/questions.png)
+
 ## How it works
 
 The main design decision is that **AI reads the tender, but Python decides eligibility**.
