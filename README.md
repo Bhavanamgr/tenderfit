@@ -1,5 +1,8 @@
 # TenderFit
 
+[![CI](https://github.com/Bhavanamgr/tenderfit/actions/workflows/ci.yml/badge.svg)](https://github.com/Bhavanamgr/tenderfit/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 TenderFit checks whether a business meets the eligibility conditions of a government tender. You upload the tender PDF, the app finds the eligibility requirements, compares them with your business profile and tells you, requirement by requirement, whether you meet it, with the page number and the exact line from the tender.
 
 I built it as a portfolio project while learning Python full stack development and generative AI.
@@ -70,7 +73,7 @@ You need Docker Desktop and a Gemini API key from [Google AI Studio](https://ais
 1. Clone the repository and create your settings file:
 
    ```bash
-   git clone https://github.com/<your-username>/tenderfit.git
+   git clone https://github.com/Bhavanamgr/tenderfit.git
    cd tenderfit
    cp .env.example .env
    ```
