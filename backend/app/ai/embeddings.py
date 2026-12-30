@@ -1,6 +1,6 @@
-from google import genai
-from google.genai import errors, types
+from google.genai import types
 
+from app.ai.client import AI_SERVICE_ERRORS, get_client
 from app.core.config import settings
 from app.models.chunk import EMBEDDING_SIZE
 
@@ -12,7 +12,7 @@ class EmbeddingError(Exception):
 
 
 def embed_texts(texts: list[str]) -> list[list[float]]:
-    client = genai.Client(api_key=settings.gemini_api_key.get_secret_value())
+    client = get_client()
     vectors: list[list[float]] = []
     try:
         for start in range(0, len(texts), BATCH_SIZE):
@@ -22,6 +22,6 @@ def embed_texts(texts: list[str]) -> list[list[float]]:
                 config=types.EmbedContentConfig(output_dimensionality=EMBEDDING_SIZE),
             )
             vectors.extend(embedding.values for embedding in result.embeddings)
-    except errors.APIError as error:
+    except AI_SERVICE_ERRORS as error:
         raise EmbeddingError("The AI service could not process this tender. Please try again.") from error
     return vectors

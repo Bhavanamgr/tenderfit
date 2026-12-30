@@ -1,4 +1,5 @@
 import Field from "./Field.jsx";
+import { todayInIndia } from "../dates.js";
 import { Button, Card, CardHeader, EmptyState } from "./ui.jsx";
 
 function ListRows({ title, description, addLabel, emptyTitle, fields, emptyRow, rows, onChange }) {
@@ -81,7 +82,7 @@ export function ProjectRows({ rows, onChange }) {
         { name: "title", label: "Project title", required: true, maxLength: 300 },
         { name: "category", label: "Type of work, such as road or building", required: true, maxLength: 100 },
         { name: "value", label: "Value in rupees", type: "number", min: "0", step: "0.01", required: true },
-        { name: "completed_on", label: "Completed on (optional)", type: "date" },
+        { name: "completed_on", label: "Completed on (optional)", type: "date", max: todayInIndia() },
       ]}
       rows={rows}
       onChange={onChange}

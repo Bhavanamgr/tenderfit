@@ -80,6 +80,8 @@ def check_experience(requirement, profile, today: date) -> RuleResult:
         return RuleResult(UNCLEAR, "Your business start date is not in your profile.")
 
     years_in_business = full_years_between(profile.started_on, today)
+    if years_in_business < 0:
+        return RuleResult(UNCLEAR, "Your business start date is in the future. Please correct it in your profile.")
     if years_in_business >= requirement.years:
         return RuleResult(
             ELIGIBLE,
@@ -108,11 +110,13 @@ def check_similar_work(requirement, profile, today: date) -> RuleResult:
     recent = [p for p in big_enough if p.completed_on is not None and p.completed_on >= earliest]
     if recent:
         project = recent[0]
+        # Code can check the value and the date, but not whether the work is
+        # "similar", so the user has to confirm that part.
         return RuleResult(
-            ELIGIBLE,
+            UNCLEAR,
             f'"{project.title}" ({format_rupees(project.value)}, completed '
             f"{project.completed_on:%d %b %Y}) meets the value and time limit. "
-            "Please confirm it counts as similar work for this tender.",
+            "Confirm it is the kind of work this tender asks for.",
         )
     if any(project.completed_on is None for project in big_enough):
         return RuleResult(UNCLEAR, "A project meets the value, but its completion date is missing.")
@@ -129,7 +133,8 @@ def check_certification(requirement, profile, today: date) -> RuleResult:
     wanted = simplify(requirement.certificate_name)
     for certificate in profile.certifications:
         have = simplify(certificate.name)
-        if len(have) >= 4 and (have in wanted or wanted in have):
+        # Both names need a few characters, so a bare "ISO" doesn't match every ISO certificate.
+        if min(len(have), len(wanted)) >= 4 and (have in wanted or wanted in have):
             if certificate.valid_until is not None and certificate.valid_until < today:
                 return RuleResult(
                     NOT_ELIGIBLE,

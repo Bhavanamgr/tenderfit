@@ -4,6 +4,7 @@ import Field, { SelectField } from "../components/Field.jsx";
 import { CertificationRows, ProjectRows } from "../components/ProfileLists.jsx";
 import TurnoverRows from "../components/TurnoverRows.jsx";
 import { Alert, Button, Card, CardHeader, PageHeader } from "../components/ui.jsx";
+import { todayInIndia } from "../dates.js";
 import { api, getErrorMessage } from "../services/api.js";
 
 const EMPTY_PROFILE = {
@@ -115,6 +116,7 @@ export default function ProfilePage() {
               label="Business start date (optional)"
               hint="Used to work out years of experience."
               type="date"
+              max={todayInIndia()}
               value={form.started_on}
               onChange={(event) => update("started_on", event.target.value)}
             />

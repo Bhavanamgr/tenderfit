@@ -3,6 +3,7 @@ from datetime import date
 import pytest
 
 from app.ai.schemas import RequirementDraft
+
 from test_analysis import prepared_tender
 from test_requirements import REAL_QUOTE
 from test_tenders import login_headers

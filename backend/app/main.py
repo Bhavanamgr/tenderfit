@@ -1,11 +1,8 @@
-from typing import Annotated
-
-from fastapi import Depends, FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
-from sqlalchemy.orm import Session
 
-from app.database.session import get_db
+from app.dependencies import Database
 from app.routers import analysis, auth, dashboard, profile, question, tender
 
 app = FastAPI(title="TenderFit API")
@@ -16,6 +13,20 @@ app.include_router(analysis.router)
 app.include_router(question.router)
 app.include_router(dashboard.router)
 
+SECURITY_HEADERS = {
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "no-referrer",
+    "Cache-Control": "no-store",
+}
+
+
+@app.middleware("http")
+async def add_security_headers(request: Request, call_next):
+    response = await call_next(request)
+    response.headers.update(SECURITY_HEADERS)
+    return response
+
 
 @app.get("/health")
 def health_check() -> dict[str, str]:
@@ -23,7 +34,7 @@ def health_check() -> dict[str, str]:
 
 
 @app.get("/health/db")
-def database_health_check(db: Annotated[Session, Depends(get_db)]) -> dict[str, str]:
+def database_health_check(db: Database) -> dict[str, str]:
     try:
         db.execute(text("SELECT 1"))
     except SQLAlchemyError as error:

@@ -4,6 +4,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from app.core.dates import india_today
+
 BusinessType = Literal[
     "proprietorship", "partnership", "llp", "private_limited", "public_limited", "other"
 ]
@@ -22,6 +24,12 @@ class CertificationData(ProfileSchema):
     name: str = Field(min_length=1, max_length=200)
     number: str | None = Field(default=None, max_length=100)
     valid_until: date | None = None
+
+
+def not_in_future(value: date | None) -> date | None:
+    if value is not None and value > india_today():
+        raise ValueError("Date cannot be in the future")
+    return value
 
 
 class ProjectData(ProfileSchema):
@@ -48,3 +56,14 @@ class ProfileData(ProfileSchema):
         if len(years) != len(set(years)):
             raise ValueError("Each financial year can appear only once")
         return turnovers
+
+
+# Only new input is checked for future dates, so profiles saved earlier can still be read.
+class ProjectInput(ProjectData):
+    _completed_not_in_future = field_validator("completed_on")(not_in_future)
+
+
+class ProfileInput(ProfileData):
+    projects: list[ProjectInput] = []
+
+    _started_not_in_future = field_validator("started_on")(not_in_future)

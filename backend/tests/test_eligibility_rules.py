@@ -80,8 +80,13 @@ def test_missing_start_date_is_unclear():
 
 
 # Similar work: one project worth Rs 45 lakh, completed March 2024
-def test_recent_big_project_meets_similar_work():
-    assert check(requirement("similar_work", amount_rupees=4000000, years=7)) == ELIGIBLE
+def test_recent_big_project_needs_user_to_confirm_it_is_similar():
+    # value and date pass, but only the user can say the work is "similar"
+    result = check_requirement(
+        requirement("similar_work", amount_rupees=4000000, years=7), profile(), TODAY
+    )
+    assert result.result == UNCLEAR
+    assert "meets the value and time limit" in result.explanation
 
 
 def test_small_projects_do_not_meet_similar_work():
@@ -148,3 +153,13 @@ def test_optional_rule_does_not_change_the_result():
 
 def test_no_requirements_is_unclear():
     assert overall_result([]) == UNCLEAR
+
+
+def test_short_certificate_name_does_not_match_everything():
+    # a tender that only says "ISO" must not count any ISO certificate as a match
+    assert check(requirement("certification", certificate_name="ISO")) == UNCLEAR
+
+
+def test_start_date_in_the_future_is_unclear():
+    future_start = profile(started_on=date(2030, 1, 1))
+    assert check(requirement("experience", years=3), future_start) == UNCLEAR

@@ -1,9 +1,9 @@
 import re
 
-from google import genai
-from google.genai import errors, types
+from google.genai import types
 from pydantic import ValidationError
 
+from app.ai.client import AI_SERVICE_ERRORS, get_client
 from app.ai.schemas import ExtractionResult, RequirementDraft
 from app.core.config import settings
 
@@ -41,7 +41,7 @@ def quote_is_on_page(quote: str, page_text: str) -> bool:
 
 
 def ask_gemini(tender_text: str) -> ExtractionResult:
-    client = genai.Client(api_key=settings.gemini_api_key.get_secret_value())
+    client = get_client()
     try:
         response = client.models.generate_content(
             model=settings.gemini_model,
@@ -54,7 +54,7 @@ def ask_gemini(tender_text: str) -> ExtractionResult:
             ),
         )
         return ExtractionResult.model_validate_json(response.text or "")
-    except (errors.APIError, ValidationError) as error:
+    except (*AI_SERVICE_ERRORS, ValidationError) as error:
         raise ExtractionError("The AI could not read this tender. Please try again.") from error
 
 

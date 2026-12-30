@@ -25,6 +25,12 @@ api.interceptors.response.use(
 export function getErrorMessage(error) {
   const detail = error.response?.data?.detail;
   if (typeof detail === "string") return detail;
-  if (error.response?.status === 422) return "Please check the details you entered.";
+  if (error.response?.status === 422) {
+    // Show our own validation messages, such as "Date cannot be in the future".
+    const ownMessage = Array.isArray(detail) && detail.find((item) => item.msg?.startsWith("Value error, "));
+    if (ownMessage) return ownMessage.msg.replace("Value error, ", "");
+    return "Please check the details you entered.";
+  }
+  if (!error.response) return "Could not reach the server. Please check that TenderFit is running.";
   return "Something went wrong. Please try again.";
 }

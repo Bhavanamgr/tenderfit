@@ -46,3 +46,23 @@ def test_same_year_twice_is_rejected(client):
     data = {**PROFILE, "turnovers": [year, year]}
     response = client.put("/profile", json=data, headers=login_headers(client))
     assert response.status_code == 422
+
+
+def test_future_start_date_is_rejected(client):
+    data = {**PROFILE, "started_on": "2099-01-01"}
+    response = client.put("/profile", json=data, headers=login_headers(client))
+    assert response.status_code == 422
+
+
+def test_future_project_date_is_rejected(client):
+    project = {"title": "School", "category": "civil", "value": "100", "completed_on": "2099-01-01"}
+    data = {**PROFILE, "projects": [project]}
+    response = client.put("/profile", json=data, headers=login_headers(client))
+    assert response.status_code == 422
+
+
+def test_certificate_can_be_valid_in_the_future(client):
+    certificate = {"name": "ISO 9001", "valid_until": "2099-01-01"}
+    data = {**PROFILE, "certifications": [certificate]}
+    response = client.put("/profile", json=data, headers=login_headers(client))
+    assert response.status_code == 200

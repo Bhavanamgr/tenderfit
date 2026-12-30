@@ -1,11 +1,17 @@
+from types import SimpleNamespace
+
+import httpx
 import pytest
 
+from app.ai import embeddings
 from app.ai.answering import AnswerDraft
 from app.ai.embeddings import EmbeddingError
+
 from test_requirements import TENDER_PDF
 from test_tenders import login_headers, upload
 
 KEYWORDS = ["turnover", "experience", "emd"]
+REAL_EMBED_TEXTS = embeddings.embed_texts  # saved before the fixture replaces it
 
 
 def fake_embed(texts):
@@ -110,3 +116,45 @@ def test_wrong_number_of_embeddings_is_an_error(client, monkeypatch):
     monkeypatch.setattr("app.ai.embeddings.embed_texts", lambda texts: [])
     headers, tender_id = uploaded_tender(client)
     assert ask(client, headers, tender_id).status_code == 502
+
+
+def test_daily_ai_limit_per_user(client, monkeypatch):
+    monkeypatch.setattr("app.core.rate_limit.ai_limiter.limit_per_day", 2)
+    fake_answer(monkeypatch, AnswerDraft(answer="Rs 50 lakh", found=True, pages=[1]))
+    headers, tender_id = uploaded_tender(client)
+    assert ask(client, headers, tender_id).status_code == 200
+    assert ask(client, headers, tender_id).status_code == 200
+    response = ask(client, headers, tender_id)
+    assert response.status_code == 429
+    assert "Please try again tomorrow" in response.json()["detail"]
+    # another user still has their own allowance
+    other = login_headers(client, "other@example.com")
+    other_tender = upload(client, other, content=TENDER_PDF).json()["id"]
+    assert ask(client, other, other_tender).status_code == 200
+
+
+def test_someone_elses_tender_does_not_use_the_allowance(client, monkeypatch):
+    monkeypatch.setattr("app.core.rate_limit.ai_limiter.limit_per_day", 1)
+    fake_answer(monkeypatch, AnswerDraft(answer="Rs 50 lakh", found=True, pages=[1]))
+    _, tender_id = uploaded_tender(client)
+    other = login_headers(client, "other@example.com")
+    assert ask(client, other, tender_id).status_code == 404
+    other_tender = upload(client, other, content=TENDER_PDF).json()["id"]
+    assert ask(client, other, other_tender).status_code == 200
+
+
+def test_ai_timeout_returns_502_not_a_crash(client, monkeypatch):
+    calls = []
+
+    class TimingOutModels:
+        def embed_content(self, **kwargs):
+            calls.append(kwargs)
+            raise httpx.ReadTimeout("timed out")
+
+    monkeypatch.setattr("app.ai.embeddings.embed_texts", REAL_EMBED_TEXTS)
+    monkeypatch.setattr(embeddings, "get_client", lambda: SimpleNamespace(models=TimingOutModels()))
+    headers, tender_id = uploaded_tender(client)
+    response = ask(client, headers, tender_id)
+    assert response.status_code == 502
+    assert response.json()["detail"] == "The AI service could not process this tender. Please try again."
+    assert len(calls) == 1

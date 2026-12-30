@@ -1,0 +1,25 @@
+[tool.pytest.ini_options]
+# Lets plain `pytest` find the app package, as `python -m pytest` already does.
+pythonpath = ["."]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py314"
+extend-exclude = ["migrations/versions"]
+
+[tool.ruff.lint]
+# pyflakes, pycodestyle errors, import order, bugbear, and security checks
+select = ["F", "E", "W", "I", "B", "S"]
+ignore = [
+    "S101",  # assert is how pytest checks results
+    "B008",  # FastAPI's Depends() in default arguments is intended
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S105", "S106"]  # test passwords are fake
+"app/schemas/token.py" = ["S105"]  # "bearer" is a token type, not a password
+
+[tool.ruff.lint.isort]
+known-first-party = ["app"]
+known-local-folder = ["test_*"]  # helper functions shared between test files

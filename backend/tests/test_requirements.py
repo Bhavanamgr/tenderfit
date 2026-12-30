@@ -2,6 +2,7 @@ import pytest
 
 from app.ai.extraction import ExtractionError
 from app.ai.schemas import ExtractionResult, RequirementDraft
+
 from test_tenders import login_headers, make_pdf, upload
 
 TENDER_PDF = make_pdf("Minimum annual turnover Rs 50 lakh")

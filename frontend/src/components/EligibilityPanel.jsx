@@ -15,15 +15,7 @@ import {
   UserCheckIcon,
 } from "./ui.jsx";
 import { api, getErrorMessage } from "../services/api.js";
-
-const CATEGORY_LABELS = {
-  turnover: "Turnover",
-  experience: "Experience",
-  certification: "Certification",
-  similar_work: "Similar work",
-  registration: "Registration",
-  other: "Other condition",
-};
+import { CATEGORY_LABELS } from "../labels.js";
 
 const RESULT_META = {
   ELIGIBLE: {
@@ -103,7 +95,7 @@ function ResultItem({ item, saving, onConfirm }) {
   );
 }
 
-export default function EligibilityPanel({ tenderId, hasRequirements, onResult }) {
+export default function EligibilityPanel({ tenderId, hasRequirements, onResult, refreshKey }) {
   const [analysis, setAnalysis] = useState(null);
   const [checking, setChecking] = useState(false);
   const [error, setError] = useState("");
@@ -114,7 +106,7 @@ export default function EligibilityPanel({ tenderId, hasRequirements, onResult }
       .get(`/tenders/${tenderId}/analyses`)
       .then((response) => setAnalysis(response.data[0] ?? null))
       .catch((requestError) => setError(getErrorMessage(requestError)));
-  }, [tenderId]);
+  }, [tenderId, refreshKey]);
 
   // tell the page whether a check has been run (for the progress steps)
   useEffect(() => {
@@ -158,6 +150,10 @@ export default function EligibilityPanel({ tenderId, hasRequirements, onResult }
   const count = (result) => results.filter((r) => r.result === result && !r.user_confirmed).length;
   const confirmedCount = results.filter((r) => r.user_confirmed).length;
   const overall = analysis && (RESULT_META[analysis.overall_result] ?? RESULT_META.UNCLEAR);
+  const changes = [
+    analysis?.profile_changed && "your business profile",
+    analysis?.requirements_changed && "the requirements found by AI",
+  ].filter(Boolean);
 
   return (
     <Card>
@@ -188,6 +184,12 @@ export default function EligibilityPanel({ tenderId, hasRequirements, onResult }
         </EmptyState>
       ) : (
         <div className="space-y-6">
+          {changes.length > 0 && (
+            <Alert tone="warning">
+              This result may be out of date: {changes.join(" and ")} changed after this check. Click "Check
+              again" to update it.
+            </Alert>
+          )}
           <div className={`flex flex-wrap items-center gap-4 rounded-xl border p-5 ${overall.banner}`}>
             <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full ${overall.iconCircle}`}>
               <overall.Icon className="h-6 w-6" />
@@ -197,13 +199,13 @@ export default function EligibilityPanel({ tenderId, hasRequirements, onResult }
               <p className="text-2xl font-bold text-slate-900">{overall.label}</p>
               <p className="mt-0.5 text-sm text-slate-700">{overall.summary}</p>
               {confirmedCount > 0 && (
-                <p className="mt-1 flex items-center gap-1.5 text-sm text-navy-800">
-                  <UserCheckIcon className="h-4 w-4" />
+                <p className="mt-1 flex items-start gap-1.5 text-sm text-navy-800">
+                  <UserCheckIcon className="mt-0.5 h-4 w-4 shrink-0" />
                   This result includes {confirmedCount} condition{confirmedCount > 1 ? "s" : ""} you confirmed yourself.
                 </p>
               )}
             </div>
-            <p className="text-xs text-slate-500">
+            <p className="w-full text-xs text-slate-500 sm:w-auto">
               Checked {new Date(analysis.created_at).toLocaleString("en-IN")}
             </p>
           </div>

@@ -5,15 +5,7 @@ import EligibilityPanel from "../components/EligibilityPanel.jsx";
 import QuestionPanel from "../components/QuestionPanel.jsx";
 import { Alert, Badge, Button, Card, CardHeader, CheckIcon, FileIcon } from "../components/ui.jsx";
 import { api, getErrorMessage } from "../services/api.js";
-
-const CATEGORY_LABELS = {
-  turnover: "Turnover",
-  experience: "Experience",
-  certification: "Certification",
-  similar_work: "Similar work",
-  registration: "Registration",
-  other: "Other condition",
-};
+import { CATEGORY_LABELS } from "../labels.js";
 
 const rupees = new Intl.NumberFormat("en-IN", {
   style: "currency",
@@ -84,6 +76,8 @@ export default function TenderDetailPage() {
   const [deleting, setDeleting] = useState(false);
   const navigate = useNavigate();
   const [checked, setChecked] = useState(false);
+  // goes up each time the requirements are found again, so the result reloads
+  const [requirementsVersion, setRequirementsVersion] = useState(0);
 
   useEffect(() => {
     Promise.all([api.get(`/tenders/${tenderId}`), api.get(`/tenders/${tenderId}/requirements`)])
@@ -100,6 +94,7 @@ export default function TenderDetailPage() {
     try {
       const response = await api.post(`/tenders/${tenderId}/extract`);
       setRequirements(response.data);
+      setRequirementsVersion((version) => version + 1);
     } catch (requestError) {
       setAnalyseError(getErrorMessage(requestError));
     } finally {
@@ -175,7 +170,12 @@ export default function TenderDetailPage() {
         </Card>
       )}
 
-      <EligibilityPanel tenderId={tenderId} hasRequirements={hasRequirements} onResult={setChecked} />
+      <EligibilityPanel
+        tenderId={tenderId}
+        hasRequirements={hasRequirements}
+        onResult={setChecked}
+        refreshKey={requirementsVersion}
+      />
 
       {hasText && <QuestionPanel tenderId={tenderId} />}
 

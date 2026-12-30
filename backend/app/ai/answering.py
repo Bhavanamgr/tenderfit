@@ -1,7 +1,7 @@
-from google import genai
-from google.genai import errors, types
+from google.genai import types
 from pydantic import BaseModel, Field, ValidationError
 
+from app.ai.client import AI_SERVICE_ERRORS, get_client
 from app.core.config import settings
 from app.models.chunk import PageChunk
 
@@ -34,7 +34,7 @@ def build_prompt(question: str, chunks: list[PageChunk]) -> str:
 
 
 def generate_answer(prompt: str) -> AnswerDraft:
-    client = genai.Client(api_key=settings.gemini_api_key.get_secret_value())
+    client = get_client()
     try:
         response = client.models.generate_content(
             model=settings.gemini_model,
@@ -47,7 +47,7 @@ def generate_answer(prompt: str) -> AnswerDraft:
             ),
         )
         return AnswerDraft.model_validate_json(response.text or "")
-    except (errors.APIError, ValidationError) as error:
+    except (*AI_SERVICE_ERRORS, ValidationError) as error:
         raise AnswerError("The AI could not answer right now. Please try again.") from error
 
 

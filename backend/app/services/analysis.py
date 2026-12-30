@@ -1,8 +1,10 @@
+import json
 from datetime import date
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.dates import india_today
 from app.eligibility_engine.rules import (
     ELIGIBLE,
     UNCLEAR,
@@ -10,7 +12,14 @@ from app.eligibility_engine.rules import (
     check_requirement,
     overall_result,
 )
-from app.models import EligibilityResult, TenderAnalysis, TenderDocument
+from app.models import (
+    BusinessProfile,
+    EligibilityResult,
+    ExtractedRequirement,
+    TenderAnalysis,
+    TenderDocument,
+)
+from app.schemas.analysis import AnalysisRead
 from app.schemas.profile import ProfileData
 from app.services.profile import get_profile
 
@@ -24,7 +33,40 @@ class ResultNotFoundError(Exception):
 
 
 def today() -> date:
-    return date.today()
+    return india_today()
+
+
+def snapshot_of(profile: BusinessProfile) -> dict:
+    return ProfileData.model_validate(profile).model_dump(mode="json")
+
+
+def same_profile(first: dict, second: dict) -> bool:
+    # The order of rows in a list (turnovers, certificates, projects) doesn't matter.
+    def normalised(snapshot: dict) -> dict:
+        result = dict(snapshot)
+        for key in ("turnovers", "certifications", "projects"):
+            result[key] = sorted(json.dumps(row, sort_keys=True) for row in snapshot.get(key, []))
+        return result
+
+    return normalised(first) == normalised(second)
+
+
+def requirement_key(item: ExtractedRequirement | EligibilityResult) -> tuple:
+    return (item.category, item.description, item.page_number, item.source_quote, item.is_mandatory)
+
+
+def check_freshness(db: Session, tender: TenderDocument, analysis: TenderAnalysis) -> AnalysisRead:
+    """Says whether the profile or the requirements changed after this check was run."""
+    profile = get_profile(db, tender.user_id)
+    profile_changed = profile is None or not same_profile(analysis.profile_snapshot, snapshot_of(profile))
+    checked_requirements = sorted(requirement_key(row) for row in analysis.results)
+    current_requirements = sorted(requirement_key(item) for item in tender.requirements)
+    return AnalysisRead.model_validate(analysis).model_copy(
+        update={
+            "profile_changed": profile_changed,
+            "requirements_changed": checked_requirements != current_requirements,
+        }
+    )
 
 
 def run_analysis(db: Session, tender: TenderDocument, user_id: int) -> TenderAnalysis:
@@ -43,7 +85,7 @@ def run_analysis(db: Session, tender: TenderDocument, user_id: int) -> TenderAna
     analysis = TenderAnalysis(
         document_id=tender.id,
         overall_result=overall_result(checked),
-        profile_snapshot=ProfileData.model_validate(profile).model_dump(mode="json"),
+        profile_snapshot=snapshot_of(profile),
         results=[
             EligibilityResult(
                 category=requirement.category,

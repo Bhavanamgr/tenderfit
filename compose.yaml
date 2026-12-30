@@ -27,12 +27,14 @@ services:
       GEMINI_API_KEY: ${GEMINI_API_KEY}
       GEMINI_MODEL: ${GEMINI_MODEL}
       GEMINI_EMBEDDING_MODEL: ${GEMINI_EMBEDDING_MODEL}
+      AI_DAILY_LIMIT: ${AI_DAILY_LIMIT:-50}
     ports:
       - "127.0.0.1:8000:8000"
     volumes:
       - ./backend/app:/code/app
       - ./backend/migrations:/code/migrations
       - ./backend/tests:/code/tests
+      - ./backend/pyproject.toml:/code/pyproject.toml
       - uploads_data:/code/uploads
     depends_on:
       db:

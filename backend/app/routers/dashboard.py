@@ -1,7 +1,6 @@
 from fastapi import APIRouter
 
-from app.dependencies import CurrentUser
-from app.routers.tender import Database
+from app.dependencies import CurrentUser, Database
 from app.schemas.dashboard import DashboardRead
 from app.services.dashboard import get_dashboard
 

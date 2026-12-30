@@ -3,6 +3,7 @@ from datetime import date
 import pytest
 
 from app.ai.schemas import ExtractionResult
+
 from test_requirements import INVENTED_QUOTE, REAL_QUOTE, TENDER_PDF
 from test_tenders import login_headers, upload
 
@@ -75,3 +76,59 @@ def test_users_cannot_analyse_others_tenders(client, monkeypatch):
     _, tender_id = prepared_tender(client, monkeypatch, REAL_QUOTE)
     other = login_headers(client, "other@example.com")
     assert client.post(f"/tenders/{tender_id}/analyses", headers=other).status_code == 404
+
+
+def latest_analysis(client, headers, tender_id):
+    return client.get(f"/tenders/{tender_id}/analyses", headers=headers).json()[0]
+
+
+def find_requirements_again(client, monkeypatch, headers, tender_id, *requirements):
+    fake = ExtractionResult(requirements=list(requirements))
+    monkeypatch.setattr("app.ai.extraction.ask_gemini", lambda text: fake)
+    client.post(f"/tenders/{tender_id}/extract", headers=headers)
+
+
+def test_new_check_is_up_to_date(client, monkeypatch):
+    headers, tender_id = prepared_tender(client, monkeypatch, REAL_QUOTE)
+    analysis = client.post(f"/tenders/{tender_id}/analyses", headers=headers).json()
+    assert analysis["profile_changed"] is False
+    assert analysis["requirements_changed"] is False
+
+
+def test_changing_the_profile_marks_the_check_out_of_date(client, monkeypatch):
+    headers, tender_id = prepared_tender(client, monkeypatch, REAL_QUOTE)
+    client.post(f"/tenders/{tender_id}/analyses", headers=headers)
+    client.put("/profile", json={**PROFILE, "name": "Sharma Builders"}, headers=headers)
+    analysis = latest_analysis(client, headers, tender_id)
+    assert analysis["profile_changed"] is True
+    assert analysis["requirements_changed"] is False
+
+
+def test_saving_the_same_profile_in_another_order_is_not_a_change(client, monkeypatch):
+    headers, tender_id = prepared_tender(client, monkeypatch, REAL_QUOTE)
+    client.post(f"/tenders/{tender_id}/analyses", headers=headers)
+    reordered = {**PROFILE, "turnovers": list(reversed(PROFILE["turnovers"]))}
+    client.put("/profile", json=reordered, headers=headers)
+    assert latest_analysis(client, headers, tender_id)["profile_changed"] is False
+
+
+def test_different_requirements_mark_the_check_out_of_date(client, monkeypatch):
+    headers, tender_id = prepared_tender(client, monkeypatch, REAL_QUOTE)
+    client.post(f"/tenders/{tender_id}/analyses", headers=headers)
+    find_requirements_again(client, monkeypatch, headers, tender_id, REAL_QUOTE, INVENTED_QUOTE)
+    assert latest_analysis(client, headers, tender_id)["requirements_changed"] is True
+
+
+def test_finding_the_same_requirements_again_is_not_a_change(client, monkeypatch):
+    headers, tender_id = prepared_tender(client, monkeypatch, REAL_QUOTE)
+    client.post(f"/tenders/{tender_id}/analyses", headers=headers)
+    find_requirements_again(client, monkeypatch, headers, tender_id, REAL_QUOTE)
+    assert latest_analysis(client, headers, tender_id)["requirements_changed"] is False
+
+
+def test_checking_again_clears_the_warning(client, monkeypatch):
+    headers, tender_id = prepared_tender(client, monkeypatch, REAL_QUOTE)
+    client.post(f"/tenders/{tender_id}/analyses", headers=headers)
+    client.put("/profile", json={**PROFILE, "name": "Sharma Builders"}, headers=headers)
+    analysis = client.post(f"/tenders/{tender_id}/analyses", headers=headers).json()
+    assert analysis["profile_changed"] is False

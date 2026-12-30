@@ -24,6 +24,9 @@ class AnalysisRead(BaseModel):
     overall_result: str
     created_at: datetime
     results: list[EligibilityResultRead]
+    # True when the profile or the requirements changed after this check, so it should be run again.
+    profile_changed: bool = False
+    requirements_changed: bool = False
 
 
 class ConfirmationUpdate(BaseModel):

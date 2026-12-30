@@ -1,6 +1,7 @@
 import { BrowserRouter, Link, NavLink, Route, Routes } from "react-router";
 
 import ProtectedRoute from "./components/ProtectedRoute.jsx";
+import SessionWarning from "./components/SessionWarning.jsx";
 import { AuthProvider, useAuth } from "./context/AuthContext.jsx";
 import DashboardPage from "./pages/DashboardPage.jsx";
 import HomePage from "./pages/HomePage.jsx";
@@ -78,6 +79,7 @@ export default function App() {
       <BrowserRouter>
         <div className="flex min-h-screen flex-col">
           <Header />
+          <SessionWarning />
           <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6 sm:py-10">
             <Routes>
               <Route path="/" element={<HomePage />} />

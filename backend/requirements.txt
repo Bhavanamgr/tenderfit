@@ -8,7 +8,6 @@ certifi==2026.11.20
 cffi==2.1.1
 charset-normalizer==3.5.3
 click==8.5.1
-colorama==0.4.6
 cryptography==51.0.1
 distro==1.9.0
 dnspython==2.9.2
@@ -22,7 +21,6 @@ httpcore2==2.18.2
 httpx==0.29.0
 httpx2==2.18.2
 idna==3.22
-iniconfig==2.3.1
 Mako==1.4.3
 MarkupSafe==3.0.4
 opentelemetry-api==1.46.1
@@ -31,7 +29,6 @@ pdfminer.six==20260107
 pdfplumber==0.11.11
 pgvector==0.5.1
 pillow==13.0.0
-pluggy==1.7.0
 psycopg==3.3.10
 psycopg-binary==3.3.10
 pwdlib==0.4.2
@@ -41,10 +38,8 @@ pycparser==3.12
 pydantic==2.14.4
 pydantic-settings==2.16.4
 pydantic_core==2.50.5
-Pygments==2.21.0
 PyJWT==2.15.1
 pypdfium2==5.15.2
-pytest==9.2.0
 python-dotenv==1.2.4
 python-multipart==0.0.34
 requests==2.34.2

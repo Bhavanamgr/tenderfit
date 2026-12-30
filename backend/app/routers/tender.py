@@ -1,11 +1,9 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, status
-from sqlalchemy.orm import Session
 
 from app.ai.extraction import ExtractionError
-from app.database.session import get_db
-from app.dependencies import CurrentUser
+from app.dependencies import AiRequest, CurrentUser, Database
 from app.models import ExtractedRequirement, TenderDocument
 from app.schemas.tender import RequirementRead, TenderDetail, TenderRead
 from app.services.requirements import run_extraction
@@ -19,7 +17,6 @@ from app.services.tender import (
 )
 
 router = APIRouter(prefix="/tenders", tags=["tenders"])
-Database = Annotated[Session, Depends(get_db)]
 
 
 def get_own_tender(tender_id: int, current_user: CurrentUser, db: Database) -> TenderDocument:
@@ -58,7 +55,7 @@ def delete(tender: OwnTender, db: Database) -> None:
 
 
 @router.post("/{tender_id}/extract", response_model=list[RequirementRead])
-def extract(tender: OwnTender, db: Database) -> list[ExtractedRequirement]:
+def extract(tender: OwnTender, db: Database, _: AiRequest) -> list[ExtractedRequirement]:
     if tender.status != "ready":
         raise HTTPException(status_code=400, detail="This tender has no readable text")
     try:

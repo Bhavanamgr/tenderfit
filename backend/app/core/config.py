@@ -11,9 +11,11 @@ class Settings(BaseSettings):
     postgres_port: int
     jwt_secret_key: SecretStr = Field(min_length=32)
     access_token_minutes: int = 30
+    max_session_hours: int = 8
     gemini_api_key: SecretStr
     gemini_model: str = Field(min_length=1)
     gemini_embedding_model: str = Field(min_length=1)
+    ai_daily_limit: int = Field(default=50, ge=1)
 
     @property
     def database_url(self) -> URL:
